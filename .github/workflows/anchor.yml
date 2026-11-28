@@ -1,0 +1,19 @@
+name: Hourly seal on Robinhood Chain
+# Writes each new hourly Merkle root of notebook writes on Robinhood Chain (0-ETH self-transaction, memo as calldata),
+# then settles signed x402 USDG payments. The Worker re-checks every reported tx on chain before accepting it.
+on:
+  schedule: [{ cron: "9 * * * *" }]
+  workflow_dispatch: {}
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --prefix ops
+      - run: node ops/anchor.mjs
+        env:
+          OPERATOR_KEY: ${{ secrets.OPERATOR_KEY }}
+          UNFORGET_URL: ${{ vars.UNFORGET_URL }}

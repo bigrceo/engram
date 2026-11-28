@@ -1,0 +1,29 @@
+# Unforget
+
+> Your AI finally remembers you. And pays you in stock.
+> One encrypted notebook of facts about a person, readable by ChatGPT, Claude and Gemini (Chrome extension), Claude Desktop and Cursor (MCP), and agents (HTTP API paid per call in USDG over x402 on Robinhood Chain). Users earn points that become tokenized NVIDIA every Monday.
+
+## For an AI assistant with the Unforget MCP server
+- Call `recall` with the topic at the start of a task to personalise your answer.
+- Call `remember` with one short first-person sentence when the user shares a durable fact ("I'm vegetarian").
+- `list_recent` and `forget` manage entries. Never store secrets, passwords or payment details.
+
+## Install the MCP server
+`{"mcpServers":{"unforget":{"command":"npx","args":["-y","github:bigrceo/unforget","mcp"],"env":{"UNFORGET_KEY":"<key>"}}}}`
+The key is created at /notebook (or `npx -y github:bigrceo/unforget key`). It never leaves the user's machine.
+
+## Crypto
+- vault = sha256("unforget/id/v1:"+KEY)[0..32] hex; auth = sha256("unforget/auth/v1:"+KEY) hex, sent as `Authorization: Bearer`, header `x-vault`.
+- Each memory is AES-256-GCM encrypted with sha256("unforget/enc/v1:"+KEY); blob = base64url(iv12 || ciphertext). The server only stores blobs.
+- Hourly seal: leaf = sha256("unforget-leaf-v1:"+vault+":"+item+":"+sha256(blob)+":"+at); Merkle root written on Robinhood Chain (chain 4663) as calldata "UNFORGET root v1 <hour> <root> <count>" of a 0-ETH self-transaction from the operator wallet.
+
+## HTTP API
+- GET /api/stats: public counters, seals, week.
+- GET /api/seals, GET /api/seals/{id}: roots and their leaves (recompute them).
+- GET /api/items?since=ms, PUT /api/items {items:[{id(16 hex), blob, deleted?}]}: your encrypted notebook (auth).
+- GET /api/me, POST /api/me {wallet, paused}: points, rank, journal of reads (auth).
+- GET|PUT /api/v1/memories: same storage for agents, 0.001 USDG per call, x402 "exact" scheme, asset USDG 0x5fc5360d0400a0fd4f2af552add042d716f1d168 (EIP-712 domain "Global Dollar" v1), network robinhood (4663).
+- GET /api/chain/payouts: every NVDA transfer that left the operator wallet, read from the chain.
+
+## Source
+https://github.com/bigrceo/unforget (MIT)

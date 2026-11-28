@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Unforget: your AI remembers you",
+  "short_name": "Unforget",
+  "version": "0.1.0",
+  "description": "ChatGPT, Claude and Gemini finally remember you. One encrypted notebook, your key. Earn free stock for using it.",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "16": "icon16.png", "48": "icon48.png" } },
+  "background": { "service_worker": "bg.js", "type": "module" },
+  "permissions": ["storage"],
+  "host_permissions": ["__API__/*"],
+  "content_scripts": [
+    { "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*", "https://gemini.google.com/*"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" },
+    { "matches": ["__SITE__/*"], "js": ["link.js"], "run_at": "document_start" }
+  ]
+}

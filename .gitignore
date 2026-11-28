@@ -1,0 +1,11 @@
+node_modules
+.secrets
+dist
+.wrangler
+.DS_Store
+*.local
+kit/
+.dev.vars
+dist-test
+.claude
+ops/.env.sh
