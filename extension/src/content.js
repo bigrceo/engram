@@ -7,11 +7,11 @@
   window.__unforget = true;
   const host = location.hostname;
   const SITE = host.includes("claude.ai") ? {
-    app: "claude", composer: 'div.ProseMirror[contenteditable="true"]', send: 'button[aria-label="Send message"], button[aria-label*="Send"]', user: '[data-testid="user-message"]',
+    app: "claude", composer: 'div.ProseMirror[contenteditable="true"], [data-testid="chat-input"][contenteditable="true"], fieldset textarea', send: 'button[aria-label="Send message"], button[aria-label*="Send"]', user: '[data-testid="user-message"]',
   } : host.includes("gemini.google.com") ? {
     app: "gemini", composer: 'rich-textarea .ql-editor[contenteditable="true"], div.ql-editor[contenteditable="true"]', send: 'button.send-button, button[aria-label*="Send"]', user: "user-query .query-text, user-query",
   } : {
-    app: "chatgpt", composer: '#prompt-textarea[contenteditable="true"], div#prompt-textarea, textarea#prompt-textarea', send: 'button[data-testid="send-button"], #composer-submit-button', user: '[data-message-author-role="user"]',
+    app: "chatgpt", composer: '#prompt-textarea[contenteditable="true"], div#prompt-textarea, textarea#prompt-textarea, textarea[name="prompt"], form div.ProseMirror[contenteditable="true"]', send: 'button[data-testid="send-button"], #composer-submit-button, button[aria-label="Send message"], button[aria-label="Send prompt"]', user: '[data-message-author-role="user"]',
   };
   if (/localhost|127\.0\.0\.1/.test(host)) Object.assign(SITE, { app: "chatgpt" }); // test page
 
