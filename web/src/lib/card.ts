@@ -13,7 +13,7 @@ export async function fonts() {
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const seedOf = (r: Report) => [...r.title + r.quirk].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number, maxLines = 3) {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number, maxLines = 3) {
   const words = text.split(" ");
   let line = "", lines = 0;
   for (let i = 0; i < words.length; i++) {
@@ -47,7 +47,7 @@ export function logo(ctx: CanvasRenderingContext2D, x: number, y: number, cell =
 }
 
 /** A frozen frame of the memory core: a sphere of pixels with a few neurons firing. */
-function core(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, seed: number, n = 1300) {
+export function core(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, seed: number, n = 1300) {
   const rand = rng(seed);
   const P: [number, number, number][] = [];
   const ay = rand() * 6.28, ax = 0.4;
@@ -119,7 +119,7 @@ const statBits = (r: Report) => [
 ].filter(Boolean) as string[];
 const who = (r: Report) => `What ${r.source === "Your AI" ? "my AI" : r.source} knows about me`.toUpperCase();
 
-function kicker(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, fs: number) {
+export function kicker(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, fs: number) {
   ctx.font = `600 ${fs}px "Geist"`;
   ctx.fillStyle = C.acc;
   ctx.fillRect(x, y - fs * 0.62, fs * 0.55, fs * 0.55);
