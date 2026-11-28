@@ -1,6 +1,6 @@
--- Unforget on Cloudflare D1. The server holds ciphertext, hashes and counters. Never a memory in clear.
+-- Engram on Cloudflare D1. The server holds ciphertext, hashes and counters. Never a memory in clear.
 CREATE TABLE IF NOT EXISTS vaults (
-  id TEXT PRIMARY KEY,            -- sha256("unforget/id/v1:"+key)[0..32]
+  id TEXT PRIMARY KEY,            -- sha256("engram/id/v1:"+key)[0..32]
   auth_hash TEXT NOT NULL,        -- sha256(auth)
   code TEXT UNIQUE NOT NULL,      -- referral code
   ref TEXT,                       -- referrer vault id

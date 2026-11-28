@@ -22,7 +22,7 @@ export function Verify() {
     if (s.tx) {
       const t = await sealTx(s.tx);
       chain = t.from.toLowerCase() === (operator || "").toLowerCase() && memoFromCalldata(t.input) === memoFor(s.id, s.root, s.count);
-      note = chain ? `Robinhood Chain block ${t.block} carries this exact root, sent by the Unforget wallet.` : "The transaction does not match.";
+      note = chain ? `Robinhood Chain block ${t.block} carries this exact root, sent by the Engram wallet.` : "The transaction does not match.";
     } else note = "Waiting for the next on-chain write.";
     setChecks((c) => ({ ...c, [s.id]: { leaves, chain, note: (leaves ? `Your browser rebuilt the root from ${d.leaves.length} fingerprints: it matches. ` : "The root does NOT match the fingerprints. ") + note } }));
   }
@@ -31,7 +31,7 @@ export function Verify() {
     <main className="wrap page">
       <p className="kicker">Verify</p>
       <h1 className="display">Don't trust us. <em>Check.</em></h1>
-      <p className="lead" style={{ marginBottom: 40 }}>Every write to any notebook leaves a fingerprint. Each hour, all the new fingerprints are folded into one root (a Merkle tree) and that root is written on Robinhood Chain by the Unforget wallet{operator ? <> <a className="link" href={addrUrl(operator)} target="_blank" rel="noreferrer">{short(operator)}</a></> : null}. If anyone, us included, changed or removed one memory later, the root would no longer match.</p>
+      <p className="lead" style={{ marginBottom: 40 }}>Every write to any notebook leaves a fingerprint. Each hour, all the new fingerprints are folded into one root (a Merkle tree) and that root is written on Robinhood Chain by the Engram wallet{operator ? <> <a className="link" href={addrUrl(operator)} target="_blank" rel="noreferrer">{short(operator)}</a></> : null}. If anyone, us included, changed or removed one memory later, the root would no longer match.</p>
       <Mine />
       <h3 className="display" style={{ margin: "56px 0 16px" }}>Hourly seals</h3>
       {seals === null ? <div className="spin" /> : !seals.length ? <p className="muted">The first seal is written at the top of the next hour.</p> : (
@@ -52,10 +52,10 @@ export function Verify() {
         </table>
       )}
       <h3 className="display" style={{ margin: "56px 0 12px" }}>How the fingerprint is made</h3>
-      <div className="code">{`leaf = sha256("unforget-leaf-v1:" + vault + ":" + item + ":" + sha256(ciphertext) + ":" + time)
+      <div className="code">{`leaf = sha256("engram-leaf-v1:" + vault + ":" + item + ":" + sha256(ciphertext) + ":" + time)
 node = sha256(0x01 || left || right)        an odd last node moves up unchanged
-memo = "UNFORGET root v1 <hour> <root> <count>"   calldata of a 0-ETH self-transaction`}</div>
-      <p className="muted small" style={{ marginTop: 12 }}>The same code runs here, in the CLI (<code>npx -y github:bigrceo/unforget verify</code>) and on the server. It's in <a className="link" href="https://github.com/bigrceo/unforget/blob/main/core/core.js" target="_blank" rel="noreferrer">core/core.js</a>.</p>
+memo = "ENGRAM root v1 <hour> <root> <count>"   calldata of a 0-ETH self-transaction`}</div>
+      <p className="muted small" style={{ marginTop: 12 }}>The same code runs here, in the CLI (<code>npx -y github:bigrceo/engram verify</code>) and on the server. It's in <a className="link" href="https://github.com/bigrceo/engram/blob/main/core/core.js" target="_blank" rel="noreferrer">core/core.js</a>.</p>
     </main>
   );
 }

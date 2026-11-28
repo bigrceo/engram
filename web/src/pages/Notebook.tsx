@@ -26,10 +26,10 @@ export function Notebook() {
   const refresh = () => api<Me>("/api/me").then((m) => { setMe(m); setWallet(m.wallet || ""); if (m.wallet) nvdaOf(m.wallet).then(setHeld).catch(() => {}); }).catch((e) => setErr(e.message));
   useEffect(() => { if (v.key) { sync().then(refresh).catch(() => refresh()); } }, [v.key]);
   useEffect(() => {
-    setExt(document.documentElement.dataset.unforgetExt === "1");
-    const f = (e: MessageEvent) => { if (e.source === window && e.data?.unforget === "ext-ready") setExt(true); if (e.data?.unforget === "ext-linked") say("Extension connected. Open ChatGPT, Claude or Gemini."); };
+    setExt(document.documentElement.dataset.engramExt === "1");
+    const f = (e: MessageEvent) => { if (e.source === window && e.data?.engram === "ext-ready") setExt(true); if (e.data?.engram === "ext-linked") say("Extension connected. Open ChatGPT, Claude or Gemini."); };
     addEventListener("message", f);
-    postMessage({ unforget: "ping" }, location.origin);
+    postMessage({ engram: "ping" }, location.origin);
     return () => removeEventListener("message", f);
   }, []);
 
@@ -115,7 +115,7 @@ export function Notebook() {
             <div className="row" style={{ marginTop: 12 }}>
               <button className="btn sm ghost" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
               <button className="btn sm" onClick={() => { navigator.clipboard.writeText(v.key!); say("Key copied. Keep it safe."); }}>Copy key</button>
-              {ext ? <button className="btn sm red" onClick={() => postMessage({ unforget: "link", key: v.key }, location.origin)}>Connect the extension</button> : <A to="/install" className="link small">Get the extension</A>}
+              {ext ? <button className="btn sm red" onClick={() => postMessage({ engram: "link", key: v.key }, location.origin)}>Connect the extension</button> : <A to="/install" className="link small">Get the extension</A>}
             </div>
           </div>
 

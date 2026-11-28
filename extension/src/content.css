@@ -1,5 +1,5 @@
-.unforget-btn { position: absolute; z-index: 2147483000; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border: 0; border-radius: 999px; background: #0e0e0e; color: #f6f1ec; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,118,87,.45), 0 8px 24px -10px rgba(0,0,0,.6); cursor: pointer; transition: transform .2s, box-shadow .2s; }
-.unforget-btn:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px #ff7657, 0 10px 30px -10px rgba(255,118,87,.6); }
-.unforget-btn.off { opacity: .7; }
-.unforget-btn svg { display: block; }
-.unforget-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2147483001; background: #0e0e0e; color: #f6f1ec; padding: 10px 16px; border-radius: 999px; font: 500 13.5px ui-sans-serif, system-ui, -apple-system, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,118,87,.45), 0 20px 40px -16px rgba(0,0,0,.6); }
+.engram-btn { position: absolute; z-index: 2147483000; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border: 0; border-radius: 999px; background: #0e0e0e; color: #f6f1ec; font: 600 12.5px/1 ui-sans-serif, system-ui, -apple-system, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,118,87,.45), 0 8px 24px -10px rgba(0,0,0,.6); cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.engram-btn:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px #ff7657, 0 10px 30px -10px rgba(255,118,87,.6); }
+.engram-btn.off { opacity: .7; }
+.engram-btn svg { display: block; }
+.engram-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2147483001; background: #0e0e0e; color: #f6f1ec; padding: 10px 16px; border-radius: 999px; font: 500 13.5px ui-sans-serif, system-ui, -apple-system, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,118,87,.45), 0 20px 40px -16px rgba(0,0,0,.6); }

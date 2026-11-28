@@ -54,7 +54,7 @@ export function Knot({ className, draw = false }: { className?: string; draw?: b
     </svg>
   );
 }
-export const Logo = () => <span className="brand"><Knot /><span>unforget<span className="dot">.</span></span></span>;
+export const Logo = () => <span className="brand"><Knot /><span>engram<span className="dot">.</span></span></span>;
 
 const P: Record<string, React.ReactNode> = {
   book: <><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></>,
@@ -240,7 +240,7 @@ export function EdgePixels() {
 }
 
 /** A word set in pixels (dot matrix). Each pixel breathes a little; a few run warm. */
-export function PixelWord({ text = "unforget.", cell = 9 }: { text?: string; cell?: number }) {
+export function PixelWord({ text = "engram.", cell = 9 }: { text?: string; cell?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
@@ -304,12 +304,12 @@ export function Footer() {
           <h5>Proof</h5>
           <A to="/verify">Verify the seals</A>
           {s?.operator ? <A to={`https://robinhoodchain.blockscout.com/address/${s.operator}`}>Payout wallet</A> : null}
-          <A to="https://github.com/bigrceo/unforget">GitHub</A>
+          <A to="https://github.com/bigrceo/engram">GitHub</A>
           <A to="/llms.txt">llms.txt</A>
         </div>
         <div>
-          <h5>{s?.ticker ?? "$UNFORGET"}</h5>
-          <A to="https://x.com/unforgetfun">X</A>
+          <h5>{s?.ticker ?? "$ENGRAM"}</h5>
+          <A to="https://x.com/engramfun">X</A>
           <A to="/devs">MCP + npx</A>
           <A to="/devs#api">Agent API</A>
           {s?.buy ? <A to={s.buy}>Buy {s.ticker}</A> : null}

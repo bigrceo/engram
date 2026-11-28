@@ -1,10 +1,10 @@
-// Unforget inside ChatGPT, Claude and Gemini.
+// Engram inside ChatGPT, Claude and Gemini.
 // 1. On the first message of a new chat, it adds a short "about me" block from your notebook (you can see and edit it).
 // 2. It reads YOUR messages (never the AI's) for durable facts about you and saves new ones to your notebook.
 // 3. A small button next to the composer adds the block by hand, or tells you to link the extension.
 (() => {
-  if (window.__unforget) return;
-  window.__unforget = true;
+  if (window.__engram) return;
+  window.__engram = true;
   const host = location.hostname;
   const SITE = host.includes("claude.ai") ? {
     app: "claude", composer: 'div.ProseMirror[contenteditable="true"], [data-testid="chat-input"][contenteditable="true"], fieldset textarea', send: 'button[aria-label="Send message"], button[aria-label*="Send"]', user: '[data-testid="user-message"]',
@@ -56,7 +56,7 @@
     const prompt = textOf(el);
     if (prompt.startsWith("[About me")) return false;
     const r = await ask({ t: "context", prompt, app: SITE.app, force });
-    if (!r?.block) { if (force) toast(r?.error === "not linked" || !status.linked ? "Link Unforget first: open unforget.fun/notebook" : "Nothing in your notebook yet"); return false; }
+    if (!r?.block) { if (force) toast(r?.error === "not linked" || !status.linked ? "Link Engram first: open engram.fun/notebook" : "Nothing in your notebook yet"); return false; }
     const ok = prepend(el, r.block);
     if (ok) { injectedFor = location.pathname; toast(`Added ${r.n} ${r.n === 1 ? "thing" : "things"} about you`); }
     return ok;
@@ -111,9 +111,9 @@
   // ------------------------------------------------------------ the little button + toast
   let status = { linked: false, count: 0, auto: true };
   const btn = document.createElement("button");
-  btn.className = "unforget-btn";
+  btn.className = "engram-btn";
   btn.type = "button";
-  btn.title = "Unforget: add what your AI should know about you";
+  btn.title = "Engram: add what your AI should know about you";
   btn.innerHTML = '<svg viewBox="0 0 15 7" width="22" height="10" shape-rendering="crispEdges"><g fill="#ff7657"><rect x="6.08" y="0.08" width="0.84" height="0.84"/><rect x="7.08" y="0.08" width="0.84" height="0.84"/><rect x="8.08" y="0.08" width="0.84" height="0.84"/><rect x="5.08" y="1.08" width="0.84" height="0.84"/><rect x="9.08" y="1.08" width="0.84" height="0.84"/><rect x="5.08" y="2.08" width="0.84" height="0.84"/><rect x="9.08" y="2.08" width="0.84" height="0.84"/><rect x="6.08" y="3.08" width="0.84" height="0.84"/><rect x="8.08" y="3.08" width="0.84" height="0.84"/><rect x="0.08" y="4.08" width="0.84" height="0.84"/><rect x="7.08" y="4.08" width="0.84" height="0.84"/><rect x="14.08" y="4.08" width="0.84" height="0.84"/><rect x="1.08" y="5.08" width="0.84" height="0.84"/><rect x="2.08" y="5.08" width="0.84" height="0.84"/><rect x="6.08" y="5.08" width="0.84" height="0.84"/><rect x="8.08" y="5.08" width="0.84" height="0.84"/><rect x="12.08" y="5.08" width="0.84" height="0.84"/><rect x="13.08" y="5.08" width="0.84" height="0.84"/><rect x="3.08" y="6.08" width="0.84" height="0.84"/><rect x="4.08" y="6.08" width="0.84" height="0.84"/><rect x="5.08" y="6.08" width="0.84" height="0.84"/><rect x="9.08" y="6.08" width="0.84" height="0.84"/><rect x="10.08" y="6.08" width="0.84" height="0.84"/><rect x="11.08" y="6.08" width="0.84" height="0.84"/></g></svg><span></span>';
   btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (!status.linked) window.open(LINK_URL, "_blank"); else inject(true); });
   function paint() { btn.querySelector("span").textContent = status.linked ? String(status.count) : "link"; btn.classList.toggle("off", !status.linked || !status.auto); }
@@ -131,7 +131,7 @@
   function toast(t) {
     toastEl?.remove();
     toastEl = document.createElement("div");
-    toastEl.className = "unforget-toast";
+    toastEl.className = "engram-toast";
     toastEl.textContent = t;
     document.body.appendChild(toastEl);
     setTimeout(() => toastEl?.remove(), 2600);

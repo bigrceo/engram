@@ -8,8 +8,8 @@ function Code({ children }: { children: string }) {
 
 export function Devs() {
   const v = useVault();
-  const key = v.key || "YOUR-UNFORGET-KEY";
-  const cfg = JSON.stringify({ mcpServers: { unforget: { command: "npx", args: ["-y", "github:bigrceo/unforget", "mcp"], env: { UNFORGET_KEY: key } } } }, null, 2);
+  const key = v.key || "YOUR-ENGRAM-KEY";
+  const cfg = JSON.stringify({ mcpServers: { engram: { command: "npx", args: ["-y", "github:bigrceo/engram", "mcp"], env: { ENGRAM_KEY: key } } } }, null, 2);
   return (
     <main className="wrap page">
       <p className="kicker">For devs and agents</p>
@@ -25,15 +25,15 @@ export function Devs() {
         <div>
           <h3 className="display">Cursor</h3>
           <p>Settings, MCP, Add new server. Same block in <code>~/.cursor/mcp.json</code>. Add <code>"--app", "cursor"</code> to the args so your journal says Cursor.</p>
-          <Code>{`npx -y github:bigrceo/unforget mcp --app cursor`}</Code>
+          <Code>{`npx -y github:bigrceo/engram mcp --app cursor`}</Code>
         </div>
         <div>
           <h3 className="display">Terminal</h3>
           <p>Read, add and check from the shell.</p>
-          <Code>{`export UNFORGET_KEY=${key}
-npx -y github:bigrceo/unforget recall "dinner ideas"
-npx -y github:bigrceo/unforget remember "I moved to Lyon"
-npx -y github:bigrceo/unforget verify`}</Code>
+          <Code>{`export ENGRAM_KEY=${key}
+npx -y github:bigrceo/engram recall "dinner ideas"
+npx -y github:bigrceo/engram remember "I moved to Lyon"
+npx -y github:bigrceo/engram verify`}</Code>
         </div>
       </div>
 
@@ -52,8 +52,8 @@ npx -y github:bigrceo/unforget verify`}</Code>
       <p className="muted" style={{ maxWidth: 760 }}>Agents get their own encrypted memory without an account. Each call costs 0.001 USDG on Robinhood Chain over x402: the agent signs a USDG authorization (EIP-3009, no gas), we check it against the chain, serve the call and settle in batches. That money fills the Monday NVDA pot for people.</p>
       <Code>{`# 1. Without payment you get the 402 terms (payTo, asset, amount)
 curl -i ${location.origin}/api/v1/memories \\
-  -H "x-vault: <sha256('unforget/id/v1:'+KEY) first 32 hex>" \\
-  -H "authorization: Bearer <sha256('unforget/auth/v1:'+KEY)>"
+  -H "x-vault: <sha256('engram/id/v1:'+KEY) first 32 hex>" \\
+  -H "authorization: Bearer <sha256('engram/auth/v1:'+KEY)>"
 
 # 2. Retry with X-PAYMENT: base64 JSON of a signed USDG transferWithAuthorization
 #    (standard x402 "exact" scheme, so any x402 client library works)
@@ -61,7 +61,7 @@ curl -i ${location.origin}/api/v1/memories \\
       <p className="muted small" style={{ marginTop: 12 }}>Payment terms: scheme <code>exact</code>, asset USDG <code>0x5fc5…d168</code> (EIP-712 domain “Global Dollar” v1), chain 4663, 0.001 USDG per call. Plain-text docs for agents: <a className="link" href="/llms.txt">/llms.txt</a>.</p>
 
       <h3 className="display" style={{ margin: "72px 0 12px" }}>Open source</h3>
-      <p className="muted">Website, Worker, extension, CLI and the shared crypto: <a className="link" href="https://github.com/bigrceo/unforget" target="_blank" rel="noreferrer">github.com/bigrceo/unforget</a>.</p>
+      <p className="muted">Website, Worker, extension, CLI and the shared crypto: <a className="link" href="https://github.com/bigrceo/engram" target="_blank" rel="noreferrer">github.com/bigrceo/engram</a>.</p>
     </main>
   );
 }

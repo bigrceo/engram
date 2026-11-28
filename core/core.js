@@ -1,10 +1,10 @@
-// Unforget core. One file, zero dependencies, WebCrypto only.
+// Engram core. One file, zero dependencies, WebCrypto only.
 // Shared by the website, the Chrome extension, the CLI/MCP server and the Worker.
 //
 // Your key never leaves your devices. From it we derive:
-//   vault id  = sha256("unforget/id/v1:"   + key)[0..32]   who you are to the server
-//   auth      = sha256("unforget/auth/v1:" + key)          proves you own the vault (server stores sha256(auth))
-//   enc key   = sha256("unforget/enc/v1:"  + key)          AES-256-GCM key; the server only ever sees ciphertext
+//   vault id  = sha256("engram/id/v1:"   + key)[0..32]   who you are to the server
+//   auth      = sha256("engram/auth/v1:" + key)          proves you own the vault (server stores sha256(auth))
+//   enc key   = sha256("engram/enc/v1:"  + key)          AES-256-GCM key; the server only ever sees ciphertext
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -31,7 +31,7 @@ export const prettyKey = (k) => normKey(k).match(/.{1,4}/g)?.join("-") ?? "";
 export async function derive(key) {
   const k = normKey(key);
   if (k.length !== 32) throw new Error("A key is 32 letters and digits.");
-  const [id, auth, raw] = await Promise.all([sha256hex("unforget/id/v1:" + k), sha256hex("unforget/auth/v1:" + k), sha256("unforget/enc/v1:" + k)]);
+  const [id, auth, raw] = await Promise.all([sha256hex("engram/id/v1:" + k), sha256hex("engram/auth/v1:" + k), sha256("engram/enc/v1:" + k)]);
   const aes = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
   return { vault: id.slice(0, 32), auth, aes };
 }
@@ -101,15 +101,15 @@ const stem = (w) => w.replace(/(ing|ies|ied|es|s|ed|ly)$/, "");
 /** The block injected at the top of a chat. Plain words, so any model understands it. */
 export function contextBlock(mems) {
   if (!mems.length) return "";
-  return "[About me, from my Unforget notebook. Use it when it helps, don't repeat it back.]\n" + mems.map((m) => "- " + m.text).join("\n") + "\n\n";
+  return "[About me, from my Engram notebook. Use it when it helps, don't repeat it back.]\n" + mems.map((m) => "- " + m.text).join("\n") + "\n\n";
 }
 
 // ---------------------------------------------------------------- seals (hourly Merkle roots)
-//   leaf = sha256("unforget-leaf-v1:" + vault + ":" + item + ":" + sha256(blob) + ":" + at)
+//   leaf = sha256("engram-leaf-v1:" + vault + ":" + item + ":" + sha256(blob) + ":" + at)
 //   node = sha256(0x01 || left || right) on raw 32-byte digests; an odd last node moves up unchanged.
-//   memo = "UNFORGET root v1 <epoch> <root> <count>", the calldata of a 0-value self-transaction on Robinhood Chain.
+//   memo = "ENGRAM root v1 <epoch> <root> <count>", the calldata of a 0-value self-transaction on Robinhood Chain.
 
-export const leafOf = (vault, item, blobHash, at) => sha256hex(`unforget-leaf-v1:${vault}:${item}:${blobHash}:${at}`);
+export const leafOf = (vault, item, blobHash, at) => sha256hex(`engram-leaf-v1:${vault}:${item}:${blobHash}:${at}`);
 export async function nodeOf(l, r) {
   const b = new Uint8Array(65);
   b[0] = 1; b.set(unhex(l), 1); b.set(unhex(r), 33);
@@ -140,6 +140,6 @@ export async function rootFromPath(leaf, path) {
   for (const [sib, side] of path) h = side === "L" ? await nodeOf(sib, h) : await nodeOf(h, sib);
   return h;
 }
-export const memoFor = (epoch, root, count) => `UNFORGET root v1 ${epoch} ${root} ${count}`;
-export const MEMO_RE = /^UNFORGET root v1 (\d+) ([0-9a-f]{64}) (\d+)$/;
+export const memoFor = (epoch, root, count) => `ENGRAM root v1 ${epoch} ${root} ${count}`;
+export const MEMO_RE = /^ENGRAM root v1 (\d+) ([0-9a-f]{64}) (\d+)$/;
 export const memoFromCalldata = (data) => { try { return dec.decode(unhex(String(data).replace(/^0x/, ""))); } catch { return ""; } };

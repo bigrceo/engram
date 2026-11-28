@@ -100,12 +100,12 @@ export function Home() {
           <div className="hero-copy">
             <p className="kicker rise"><Knot className="kn" draw />Your notebook for every AI</p>
             <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your AI finally remembers you. <em>And pays you in stock.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>ChatGPT forgets who you are every new chat. Unforget keeps a notebook of you, hands it to every AI you use, keeps it locked with your key, and pays you free NVIDIA stock every Monday for using it.</p>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>ChatGPT forgets who you are every chat. Engram remembers, for every AI you use.</p>
             <div className="cta rise" style={{ animationDelay: "240ms" }}>
               <a className="btn red" href="#know" onClick={(e) => { e.preventDefault(); document.getElementById("know")?.scrollIntoView({ behavior: "smooth" }); }}>See what ChatGPT knows about you →</a>
               <A to="/install" className="btn">Add to Chrome</A>
             </div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · no sign-up · your chats never leave your browser</p>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · no sign-up · locked with your key · free NVIDIA every Monday</p>
           </div>
           <div className="core rise" style={{ animationDelay: "200ms" }} aria-hidden><NeuralCore /></div>
         </div>
@@ -135,7 +135,7 @@ export function Home() {
               <p className="kicker">Every Monday, midnight in New York</p>
               <h2 className="display">Free stock <em>for using it.</em></h2>
             </div>
-            <p className="lead">Remember the free stock you got for signing up somewhere? Here it's every week. Use Unforget, earn points, and every Monday they become tokenized NVIDIA in your wallet on Robinhood Chain. Every payment is public.</p>
+            <p className="lead">Remember the free stock you got for signing up somewhere? Here it's every week. Use Engram, earn points, and every Monday they become tokenized NVIDIA in your wallet on Robinhood Chain. Every payment is public.</p>
           </div>
           <Stock />
         </div>
@@ -148,7 +148,7 @@ export function Home() {
               <p className="kicker">Nothing new to learn</p>
               <h2 className="display">Works where you <em>already chat.</em></h2>
             </div>
-            <p className="lead">Install the Chrome extension and keep using ChatGPT, Claude and Gemini the way you do. When you start a chat, Unforget slips in what it needs to know. When you tell it something new, it goes in your notebook.</p>
+            <p className="lead">Install the Chrome extension and keep using ChatGPT, Claude and Gemini the way you do. When you start a chat, Engram slips in what it needs to know. When you tell it something new, it goes in your notebook.</p>
           </div>
           <div className="where">
             <div><span className="ic" style={{ background: "#10a37f" }}>G</span><b>ChatGPT</b></div>
@@ -161,7 +161,7 @@ export function Home() {
             <span className="via">one line of settings</span>
           </div>
           <div className="composer panel">
-            <pre><span className="inj">[About me, from my Unforget notebook]{"\n"}- I'm a nurse, I work nights twice a week{"\n"}- I run 10k every Saturday morning{"\n\n"}</span>build me a meal plan for next week</pre>
+            <pre><span className="inj">[About me, from my Engram notebook]{"\n"}- I'm a nurse, I work nights twice a week{"\n"}- I run 10k every Saturday morning{"\n\n"}</span>build me a meal plan for next week</pre>
             <div className="bar"><span>What the extension adds to your first message. You see it, you can delete it.</span><A to="/install" className="link">Get the extension</A></div>
           </div>
         </div>
@@ -212,6 +212,22 @@ export function Home() {
         </div>
       </section>
 
+      <section className="s" id="name">
+        <div className="wrap">
+          <div className="define">
+            <div>
+              <p className="kicker">Why the name</p>
+              <h2 className="display">en·gram</h2>
+              <p className="pron">/ˈen.ɡræm/ · noun</p>
+            </div>
+            <div>
+              <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in your brain. Neuroscientists use the word for the physical mark of something you remember.</p>
+              <p className="lead" style={{ marginTop: 18 }}>Your AIs have no engram of you, so every chat starts from zero. Engram is that trace: one notebook of you, kept for every AI, locked with your key.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="s">
         <div className="wrap">
           <div className="head">
@@ -222,7 +238,7 @@ export function Home() {
             <p className="lead">An MCP server for Claude Desktop and Cursor, a zero-dependency CLI, and a pay-per-call API for agents in USDG over x402. Open source.</p>
           </div>
           <div className="row" style={{ alignItems: "stretch" }}>
-            <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>npx -y github:bigrceo/unforget mcp</div>
+            <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>npx -y github:bigrceo/engram mcp</div>
             <A to="/devs" className="btn">MCP, CLI and the agent API →</A>
           </div>
         </div>

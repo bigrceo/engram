@@ -1,4 +1,4 @@
-// Unforget API on Cloudflare Workers. State lives in one SQLite-backed Durable Object (its own quota, no shared D1).
+// Engram API on Cloudflare Workers. State lives in one SQLite-backed Durable Object (its own quota, no shared D1).
 // The server only ever stores ciphertext, hashes and counters. Keys and memories stay on your devices.
 import { DurableObject } from "cloudflare:workers";
 import { leafOf, levels, memoFor, memoFromCalldata, randomId, sha256hex } from "../../core/core.js";
@@ -224,7 +224,7 @@ async function stats(env) {
   const frac = (now - nyMidnightOf(now)) / DAY;
   const blend = async (k) => Math.round((await n(k + d)) + (await n(k + y)) * Math.max(0, 1 - frac));
   return {
-    now, operator: env.OPERATOR || null, token: env.TOKEN || null, ticker: env.TICKER || "$UNFORGET", buy: env.BUY_URL || null, x: env.X_URL || "https://x.com/unforgetfun",
+    now, operator: env.OPERATOR || null, token: env.TOKEN || null, ticker: env.TICKER || "$ENGRAM", buy: env.BUY_URL || null, x: env.X_URL || "https://x.com/engramfun",
     people: await n("vaults"), memories: await n("items"), savedToday: await blend("saved:"), readsToday: await blend("reads:"), readCallsToday: await blend("readcalls:"),
     apps: apps.results.map((r) => ({ app: r.k.split(":")[2], n: r.n })),
     week: { id: wk.id, start: wk.start, end: wk.end, points: await n("wpts:" + wk.id), earners: await n("earners:" + wk.id) },
@@ -261,7 +261,7 @@ async function reportAnchor(req, env, id) {
   if (e.tx) return json({ ok: true, tx: e.tx });
   const [t, rc] = await Promise.all([rpc("eth_getTransactionByHash", [tx]), rpc("eth_getTransactionReceipt", [tx])]);
   if (!t || !rc || rc.status !== "0x1") return err("transaction not found or failed");
-  if (!env.OPERATOR || t.from.toLowerCase() !== env.OPERATOR.toLowerCase()) return err("not sent by the Unforget operator");
+  if (!env.OPERATOR || t.from.toLowerCase() !== env.OPERATOR.toLowerCase()) return err("not sent by the Engram operator");
   if (memoFromCalldata(t.input) !== memoFor(e.id, e.root, e.count)) return err("memo does not match this seal");
   await env.DB.prepare("UPDATE epochs SET tx = ?, block = ?, anchored_at = ? WHERE id = ?").bind(tx.toLowerCase(), parseInt(rc.blockNumber, 16), Date.now(), id).run();
   return json({ ok: true });
@@ -324,11 +324,17 @@ async function x402(req, env, url, description) {
 
 // ---------------------------------------------------------------- the store (one Durable Object)
 let statsMemo = { at: 0, body: null };
+const nextSeal = () => { const h = 3_600_000; return Math.floor(Date.now() / h) * h + h + 120_000; };
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec(SCHEMA);
     this.db = adapter(ctx.storage);
+    // Hourly seal via the object's own alarm (no account cron needed): fires at :02 every hour.
+    ctx.blockConcurrencyWhile(async () => { if ((await ctx.storage.getAlarm()) == null) await ctx.storage.setAlarm(nextSeal()); });
+  }
+  async alarm() {
+    try { await sealHour({ ...this.env, DB: this.db }); } finally { await this.ctx.storage.setAlarm(nextSeal()); }
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -411,7 +417,7 @@ export default {
         const c = await (await store(env).fetch(`https://do/internal/card-meta?id=${m[1]}`)).json().catch(() => null);
         const page = await env.ASSETS.fetch(new Request(new URL("/index.html", req.url)));
         if (!c) return page;
-        const title = c.title ? `${c.title} · Unforget` : "What my AI knows about me · Unforget";
+        const title = c.title ? `${c.title} · Engram` : "What my AI knows about me · Engram";
         return new HTMLRewriter()
           .on('meta[property="og:image"], meta[name="twitter:image"]', { element: (e) => e.setAttribute("content", `${url.origin}/c/${m[1]}.png`) })
           .on('meta[property="og:title"], meta[name="twitter:title"]', { element: (e) => e.setAttribute("content", title) })
@@ -435,6 +441,7 @@ export default {
   async scheduled(_ev, env, ctx) {
     ctx.waitUntil(store(env).fetch("https://do/internal/seal"));
   },
+
 };
 
 async function route(req, env, url, p) {
@@ -485,7 +492,7 @@ async function route(req, env, url, p) {
     return json({ week: wk, rows: results.map((r) => ({ who: r.vault.slice(0, 6), points: r.points, wallet: r.wallet })) });
   }
   if (p === "/api/v1/memories") {
-    const pay = await x402(req, env, url, M === "PUT" ? "Store encrypted memories (Unforget)" : "Read encrypted memories (Unforget)");
+    const pay = await x402(req, env, url, M === "PUT" ? "Store encrypted memories (Engram)" : "Read encrypted memories (Engram)");
     if (pay.res) return pay.res;
     let v = await auth(req, env);
     if (!v) {

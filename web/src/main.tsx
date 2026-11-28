@@ -31,7 +31,7 @@ const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
       ["seal", "Verify", "Hourly seals, checked in your browser.", "/verify"],
       ["key", "Your key", "Encrypted on your device. We can't read it.", "/#proof"],
       ["coin", "Payout wallet", "Every NVIDIA payment, on chain.", "/#stock"],
-      ["code", "Source code", "github.com/bigrceo/unforget", "https://github.com/bigrceo/unforget"],
+      ["code", "Source code", "github.com/bigrceo/engram", "https://github.com/bigrceo/engram"],
     ],
     cards: [
       ["eye", "Read journal", "Every app that read your notebook.", "/notebook"],
@@ -74,7 +74,7 @@ function Header({ path }: { path: string }) {
           </div>
           <div className="nav-right">
             {s?.token ? <button className="nav-ca" title="Copy contract address" onClick={() => { navigator.clipboard?.writeText(s.token!); setOk(true); setTimeout(() => setOk(false), 1200); }}>{s.ticker} <span>{ok ? "copied" : `${s.token.slice(0, 6)}…${s.token.slice(-4)}`}</span></button> : null}
-            <a className="nav-x" href="https://x.com/unforgetfun" target="_blank" rel="noreferrer" aria-label="Unforget on X"><XLogo /></a>
+            <a className="nav-x" href="https://x.com/engramfun" target="_blank" rel="noreferrer" aria-label="Engram on X"><XLogo /></a>
             <A to="/notebook" className="btn red sm">{v.key ? "My notebook" : "Start free"}</A>
             <button type="button" className={`nav-burger ${mob ? "x" : ""}`} aria-label="Menu" onClick={() => setMob((x) => !x)}><i /><i /></button>
           </div>

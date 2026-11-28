@@ -1,5 +1,5 @@
 // "How it works" video, 1080×1080, drawn frame by frame (deterministic in t) and encoded to H.264 by ops/encode.swift.
-// Hook on frame 1, no fade-in: "ChatGPT forgets you. Unforget doesn't."
+// Hook on frame 1, no fade-in: "ChatGPT forgets you. Engram doesn't."
 import { drawOg, fonts, kicker, logo } from "./card";
 import { SAMPLE } from "./analyze";
 
@@ -56,12 +56,12 @@ export const DURATION = 16.5;
 export function frame(ctx: CanvasRenderingContext2D, t: number) {
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   logo(ctx, 80, 74, 4.4);
-  ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("unforget.fun", 1000, 104); ctx.textAlign = "left";
+  ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("engram.fun", 1000, 104); ctx.textAlign = "left";
   if (t < 3.6) {
     // hook: readable on frame 1
     kicker(ctx, "YOUR AI, FINALLY REMEMBERS YOU", 84, 236, 20);
     ctx.font = D(112); ctx.fillStyle = C.ink; ctx.fillText("ChatGPT", 74, 360); ctx.fillText("forgets you.", 74, 470);
-    ctx.fillStyle = C.acc; ctx.fillText("Unforget", 74, 580); ctx.fillText("doesn't.", 74, 690);
+    ctx.fillStyle = C.acc; ctx.fillText("Engram", 74, 580); ctx.fillText("doesn't.", 74, 690);
     sphere(ctx, 860, 860, 260, t);
   } else if (t < 7.6) {
     const k = ease((t - 3.6) / 0.6);
@@ -109,7 +109,7 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
     kicker(ctx, "FREE · NO SIGN-UP · 30 SECONDS", 84, 330, 20);
     ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("What does", 74, 450); ctx.fillText("ChatGPT know", 74, 550);
     ctx.fillStyle = C.acc; ctx.fillText("about you?", 74, 650);
-    ctx.fillStyle = C.ink; ctx.font = '600 40px "Geist"'; ctx.fillText("unforget.fun", 84, 760);
+    ctx.fillStyle = C.ink; ctx.font = '600 40px "Geist"'; ctx.fillText("engram.fun", 84, 760);
     ctx.globalAlpha = 1;
     sphere(ctx, 900, 920, 220, t, k);
   }

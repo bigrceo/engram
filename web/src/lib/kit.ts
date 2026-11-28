@@ -47,14 +47,14 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     logo(ctx, 90, 86, 4.6);
     kicker(ctx, "LIVE · FREE · NO SIGN-UP", 92, 300, 19);
     ctx.font = D(98); ctx.fillStyle = C.ink; ctx.fillText("ChatGPT forgets", 84, 410); ctx.fillText("you.", 84, 508);
-    ctx.fillStyle = C.acc; ctx.fillText("Unforget", 84, 606); ctx.fillText("doesn't.", 84, 704);
+    ctx.fillStyle = C.acc; ctx.fillText("Engram", 84, 606); ctx.fillText("doesn't.", 84, 704);
     ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText("And it pays you in NVIDIA stock.", 92, 790);
   } else if (kind === "stock") {
     logo(ctx, 90, 86, 4.6);
     kicker(ctx, "EVERY MONDAY, MIDNIGHT NEW YORK", 92, 250, 19);
     ctx.font = D(118); ctx.fillStyle = C.ink; ctx.fillText("Use your AI.", 84, 380);
     ctx.fillStyle = C.acc; ctx.fillText("Get NVIDIA.", 84, 500);
-    const rows: [string, string][] = [["+1", "every new thing in your notebook"], ["+5", "every day you use it"], ["+50", "every friend who sticks"], ["×1.5", "holding $UNFORGET"]];
+    const rows: [string, string][] = [["+1", "every new thing in your notebook"], ["+5", "every day you use it"], ["+50", "every friend who sticks"], ["×1.5", "holding $ENGRAM"]];
     rows.forEach(([a, b], i) => { const y = 610 + i * 62; ctx.fillStyle = C.acc; ctx.font = D(44, 700); ctx.fillText(a, 92, y); ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText(b, 240, y - 4); });
     // pixel bars: points piling up into a share
     const base = 820, x0 = 960;
@@ -71,7 +71,7 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     const x = 92, y = 540, w = 1416, h = 270;
     ctx.fillStyle = "#0c0c0c"; ctx.fillRect(x, y, w, h); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
     ctx.font = '500 27px "Geist"'; ctx.fillStyle = "#ffb3a1";
-    ["[About me, from my Unforget notebook]", "- I'm a nurse, I work nights twice a week", "- I run 10k every Saturday morning"].forEach((l, i) => ctx.fillText(l, x + 36, y + 62 + i * 42));
+    ["[About me, from my Engram notebook]", "- I'm a nurse, I work nights twice a week", "- I run 10k every Saturday morning"].forEach((l, i) => ctx.fillText(l, x + 36, y + 62 + i * 42));
     ctx.fillStyle = C.ink; ctx.fillText("build me a meal plan for next week", x + 36, y + 228);
     ctx.fillStyle = C.acc; ctx.fillRect(x + w - 70, y + h - 70, 40, 40);
     ctx.fillStyle = C.ink2; ctx.font = '500 22px "Geist"'; ctx.fillText("ChatGPT · Claude · Gemini · Claude Desktop · Cursor", 92, 860);

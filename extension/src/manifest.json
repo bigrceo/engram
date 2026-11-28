@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Unforget: your AI remembers you",
-  "short_name": "Unforget",
+  "name": "Engram: your AI remembers you",
+  "short_name": "Engram",
   "version": "0.1.0",
   "description": "ChatGPT, Claude and Gemini finally remember you. One encrypted notebook, your key. Earn free stock for using it.",
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },

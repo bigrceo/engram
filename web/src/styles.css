@@ -1,5 +1,5 @@
 /*
- * UNFORGET. "Your AI finally remembers you."
+ * ENGRAM. "Your AI finally remembers you."
  * Built on EVEN's system: near-black, one accent that glows (here a coral thread, the string you tie around a
  * finger so you don't forget), Bricolage Grotesque to shout, Geist to read, glass nav that grows into menus,
  * aurora + grain, sections that rise in. Numbers in Geist tabular figures.
@@ -346,3 +346,9 @@ footer .big-word { grid-column: 1 / -1; margin-top: 48px; height: clamp(90px, 16
 .kicker .kn { width: 28px; height: 19px; }
 .devs > div:first-child { grid-column: 1 / -1; }
 .code { scrollbar-width: thin; }
+
+/* name */
+.define { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: end; padding: 48px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.define h2.display { font-size: clamp(64px, 9vw, 132px); }
+.define .pron { margin: 14px 0 0; color: var(--muted); font-size: 17px; }
+@media (max-width: 900px) { .define { grid-template-columns: 1fr; gap: 24px; } }

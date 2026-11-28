@@ -1,4 +1,4 @@
-// Unforget background: holds your key, decrypts your notebook on this computer, talks to the API with ciphertext only.
+// Engram background: holds your key, decrypts your notebook on this computer, talks to the API with ciphertext only.
 import { derive, seal, open, relevant, contextBlock, normText, randomId, validKey, prettyKey, extractFacts } from "./core.js";
 import { API } from "./config.js";
 

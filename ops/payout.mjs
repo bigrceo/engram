@@ -1,6 +1,6 @@
 // Weekly NVDA split. Reads last week's points (Monday 00:00 New York), applies the 1.5× holder bonus when TOKEN is
 // set, splits the NVDA held by the operator wallet pro rata, and sends it. DRY RUN unless PAYOUT=go.
-//   UNFORGET_URL=… OPERATOR_KEY=… [TOKEN=0x…] [WEEK=2026-11-23] [SHARE=1] PAYOUT=go node payout.mjs
+//   ENGRAM_URL=… OPERATOR_KEY=… [TOKEN=0x…] [WEEK=2026-11-23] [SHARE=1] PAYOUT=go node payout.mjs
 import { parseAbi, formatUnits } from "viem";
 import { pc, wallet, BASE, NVDA } from "./chain.mjs";
 

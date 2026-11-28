@@ -41,8 +41,8 @@ export function logo(ctx: CanvasRenderingContext2D, x: number, y: number, cell =
   KNOT.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && ctx.fillRect(x + i * cell, y + j * cell, cell - 0.6, cell - 0.6)));
   ctx.fillStyle = C.ink; ctx.font = `700 ${Math.round(cell * 8.6)}px "Bricolage Grotesque"`; ctx.textBaseline = "alphabetic";
   const tx = x + 15 * cell + cell * 3.2;
-  ctx.fillText("unforget", tx, y + cell * 6.6);
-  const w = ctx.measureText("unforget").width;
+  ctx.fillText("engram", tx, y + cell * 6.6);
+  const w = ctx.measureText("engram").width;
   ctx.fillStyle = C.acc; ctx.fillText(".", tx + w, y + cell * 6.6);
 }
 
@@ -138,7 +138,7 @@ export async function drawOg(r: Report): Promise<HTMLCanvasElement> {
   const P = core(ctx, 905, 330, 205, seedOf(r));
   themeTags(ctx, r, P, 905, 330, 205, 17, [660, 1180]);
   logo(ctx, 64, 56, 3.4);
-  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"'; ctx.fillText("unforget.fun", 1140, 78); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"'; ctx.fillText("engram.fun", 1140, 78); ctx.textAlign = "left";
   kicker(ctx, who(r), 66, 176, 15);
   const [l1, l2] = titleLines(r.title);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
@@ -162,7 +162,7 @@ export async function drawTall(r: Report): Promise<HTMLCanvasElement> {
   const ctx = cv.getContext("2d")!;
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 1080, 1350);
   logo(ctx, 76, 72, 4.2);
-  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 25px "Geist"'; ctx.fillText("unforget.fun", 1004, 100); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 25px "Geist"'; ctx.fillText("engram.fun", 1004, 100); ctx.textAlign = "left";
   kicker(ctx, who(r), 78, 220, 20);
   const [l1, l2] = titleLines(r.title);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
@@ -215,6 +215,6 @@ export async function drawSiteOg(): Promise<HTMLCanvasElement> {
   ctx.fillStyle = C.acc;
   ["And pays you", "in stock."].forEach((l, i) => ctx.fillText(l, 60, 414 + i * 76));
   ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"';
-  ctx.textAlign = "right"; ctx.fillText("unforget.fun", 1140, 82); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillText("engram.fun", 1140, 82); ctx.textAlign = "left";
   return cv;
 }

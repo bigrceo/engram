@@ -40,7 +40,7 @@ export function Stock() {
             <li><b>+1</b><p>Each new thing in your notebook<span>up to 25 a day, from chats, imports or typed by you</span></p></li>
             <li><b>+5</b><p>Each day you use it<span>any app counts: ChatGPT, Claude, Gemini, Cursor</span></p></li>
             <li><b>+50</b><p>Each friend who sticks<span>they use it 3 days, you get 50 and they get 25</span></p></li>
-            <li><b>×1.5</b><p>Holding {s?.ticker ?? "$UNFORGET"}<span>your week's points count one and a half times</span></p></li>
+            <li><b>×1.5</b><p>Holding {s?.ticker ?? "$ENGRAM"}<span>your week's points count one and a half times</span></p></li>
           </ul>
           <p style={{ marginTop: 22 }}><A to="/notebook" className="btn">Start earning</A></p>
         </div>

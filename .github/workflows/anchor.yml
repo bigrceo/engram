@@ -16,4 +16,4 @@ jobs:
       - run: node ops/anchor.mjs
         env:
           OPERATOR_KEY: ${{ secrets.OPERATOR_KEY }}
-          UNFORGET_URL: ${{ vars.UNFORGET_URL }}
+          ENGRAM_URL: ${{ vars.ENGRAM_URL }}

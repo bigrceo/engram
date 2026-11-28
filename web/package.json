@@ -1,5 +1,5 @@
 {
-  "name": "unforget-web",
+  "name": "engram-web",
   "private": true,
   "type": "module",
   "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview" },

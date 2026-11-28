@@ -17,6 +17,6 @@ jobs:
         env:
           OPERATOR_KEY: ${{ secrets.OPERATOR_KEY }}
           ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
-          UNFORGET_URL: ${{ vars.UNFORGET_URL }}
+          ENGRAM_URL: ${{ vars.ENGRAM_URL }}
           TOKEN: ${{ vars.TOKEN }}
           PAYOUT: ${{ vars.PAYOUT }}

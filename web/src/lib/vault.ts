@@ -4,7 +4,7 @@ import { derive, newKey, open, seal, validKey, prettyKey, normText } from "../..
 export type Mem = { id: string; text: string; src: string; t: number; pin?: boolean; deleted?: boolean; dirty?: boolean };
 type State = { key: string | null; mems: Mem[]; cursor: number; ref?: string };
 
-const LS = "unforget:v1";
+const LS = "engram:v1";
 const listeners = new Set<() => void>();
 let state: State = load();
 
@@ -80,7 +80,7 @@ export async function useKey(key: string) {
   const prev = state.key;
   state.key = prettyKey(key); keys = null;
   const r = await fetch("/api/vault", { method: "POST", headers: await headers(), body: "{}" });
-  if (!r.ok) { state.key = prev; keys = null; throw new Error(r.status === 401 ? "That key does not open this notebook." : "Could not reach Unforget"); }
+  if (!r.ok) { state.key = prev; keys = null; throw new Error(r.status === 401 ? "That key does not open this notebook." : "Could not reach Engram"); }
   state.cursor = 0;
   state.mems.forEach((m) => (m.dirty = true));
   save();
