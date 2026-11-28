@@ -9,3 +9,4 @@ kit/
 dist-test
 .claude
 ops/.env.sh
+.cache-backfill

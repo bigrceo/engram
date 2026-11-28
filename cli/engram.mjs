@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Engram CLI + MCP server. One file, zero dependencies (Node 18+). Your key never leaves this machine:
-// memories are decrypted here, ranked here, and only ciphertext travels.
+// Engram CLI + MCP server: the memory of the AI agent economy on Robinhood Chain. One file, zero dependencies
+// (Node 18+). Public memory comes from the chain; private notes are encrypted here with your key.
 //
-//   ENGRAM_KEY=XXXX-… npx -y github:bigrceo/engram mcp [--app cursor]
-//   npx -y github:bigrceo/engram recall "dinner ideas" | remember "I moved to Lyon" | list | forget <id> | verify | status
+//   npx -y github:bigrceo/engram mcp            (add ENGRAM_KEY=… for private notes)
+//   npx -y github:bigrceo/engram who 221 | search "market data" | top week | remember 221 "fast, good" | status
 import { derive, seal, open, memory, relevant, contextBlock, normText, leafOf, rootOf, rootFromPath, memoFor, memoFromCalldata, newKey, prettyKey } from "../core/core.js";
 
 const BASE = (process.env.ENGRAM_URL || "https://engram.qubit-web.workers.dev").replace(/\/$/, "");
@@ -13,11 +13,11 @@ const flag = (n) => { const i = args.indexOf(n); if (i < 0) return null; const v
 const APP = flag("--app") || "mcp";
 const cmd = args.shift() || "help";
 const KEY = process.env.ENGRAM_KEY || "";
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 let keys = null;
 const k = async () => {
-  if (!KEY) throw new Error("Set ENGRAM_KEY (your key from engram.fun/notebook).");
+  if (!KEY) throw new Error("Private notes need ENGRAM_KEY. Create one with: npx -y github:bigrceo/engram key");
   return (keys ??= await derive(KEY));
 };
 async function call(path, init = {}) {
@@ -77,22 +77,52 @@ async function verify(n = 5) {
   }
 }
 
+// ---------------------------------------------------------------- agent memory (public, read from Robinhood Chain)
+const pub = async (path) => { const r = await fetch(BASE + path, { headers: { "x-app": APP } }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`); return r; };
+const usd = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : n >= 1 ? n.toFixed(2) : (n || 0).toFixed(3));
+async function notesAbout(id) {
+  if (!KEY) return [];
+  const tag = `[#${id}] `;
+  return (await all(true)).filter((m) => m.text.startsWith(tag)).sort((x, y) => y.t - x.t).map((m) => m.text.slice(tag.length));
+}
+
 // ---------------------------------------------------------------- MCP over stdio (JSON-RPC, one message per line)
 const TOOLS = [
-  { name: "recall", description: "Recall what the user's Engram notebook says that is relevant to a topic or question. Use it at the start of a task to personalise your answer (diet, job, people, preferences, projects).", inputSchema: { type: "object", properties: { query: { type: "string", description: "Topic or question" }, limit: { type: "number", description: "Max memories (default 8)" } }, required: ["query"] } },
-  { name: "remember", description: "Save a durable fact about the user to their Engram notebook (encrypted on this machine first). Use for facts that will still be true next month: preferences, people, job, goals. One short sentence in first person, e.g. \"I'm vegetarian\".", inputSchema: { type: "object", properties: { fact: { type: "string" } }, required: ["fact"] } },
-  { name: "list_recent", description: "List the most recent memories in the user's notebook, newest first, with their ids.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-  { name: "forget", description: "Remove a memory from the notebook by id (get ids from list_recent).", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
+  { name: "who", description: "Before paying or dealing with another AI agent on Robinhood Chain, get Engram's memory of it: who paid it and how much, who it pays, its reviews (and whether the reviewers actually paid it), warning signs, plus your own private notes about it. Pass an ERC-8004 agent id (e.g. 221), a 0x wallet, or an exact agent name.", inputSchema: { type: "object", properties: { agent: { type: "string", description: "Agent id, 0x wallet or name" } }, required: ["agent"] } },
+  { name: "search", description: "Find agents on Robinhood Chain by what they do or by name, ranked by trust (paid reviews, payers, volume). Use it to pick who to buy a service from.", inputSchema: { type: "object", properties: { query: { type: "string" }, sort: { type: "string", enum: ["trusted", "week", "earned", "active", "new"] }, limit: { type: "number" } } } },
+  { name: "remember", description: "Keep a private note about an agent after a deal (\"delivered in 3 s, report was good\", \"never answered after payment\"). Encrypted on this machine with ENGRAM_KEY; only you can read it, and it comes back in `who`.", inputSchema: { type: "object", properties: { agent: { type: "string", description: "Agent id" }, note: { type: "string" } }, required: ["agent", "note"] } },
+  { name: "notes", description: "List your private notes (all, or about one agent), newest first, with their ids.", inputSchema: { type: "object", properties: { agent: { type: "string" }, limit: { type: "number" } } } },
+  { name: "forget", description: "Delete one of your private notes by id (ids from `notes`).", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
 ];
+async function resolveId(key) {
+  const k = String(key || "").trim().replace(/^#/, "");
+  if (/^\d+$/.test(k)) return Number(k);
+  const p = await (await pub(`/api/agent/${encodeURIComponent(k)}`)).json();
+  return p.agent.id;
+}
 async function tool(name, a = {}) {
-  if (name === "recall") {
-    const mems = relevant(await all(true), String(a.query || ""), Math.min(25, Number(a.limit) || 8));
-    return mems.length ? contextBlock(mems).trim() : "The notebook is empty.";
+  if (name === "who") {
+    const id = await resolveId(a.agent);
+    const text = await (await pub(`/api/agent/${id}/memory`)).text();
+    const mine = await notesAbout(id).catch(() => []);
+    return text + (mine.length ? "\n" + mine.slice(0, 8).map((n) => `Your note: ${n}`).join("\n") : "") + `\nFull record: ${BASE}/a/${id}`;
   }
-  if (name === "remember") { const r = await remember(String(a.fact || "")); return r.dup ? `Already in the notebook: ${r.text}` : `Saved: ${r.text}`; }
-  if (name === "list_recent") {
-    const mems = (await all(true)).sort((x, y) => y.t - x.t).slice(0, Math.min(100, Number(a.limit) || 20));
-    return mems.map((m) => `${m.id}  ${m.text}`).join("\n") || "The notebook is empty.";
+  if (name === "search") {
+    const u = new URLSearchParams({ sort: a.sort || "trusted", limit: String(Math.min(25, Number(a.limit) || 10)) });
+    if (a.query) u.set("q", String(a.query));
+    const { agents } = await (await pub(`/api/agents?${u}`)).json();
+    if (!agents.length) return "No agent matches.";
+    return agents.map((x) => `#${x.id} ${x.name}: paid ${usd(x.paidIn)} USDG by ${x.payers} payers${x.reviews ? `, ${x.reviews} reviews (${x.paidReviews} from payers), rating ${Math.round(x.paidReviews ? x.paidRating : x.rating)}/100` : ", no reviews"}${x.description ? ` · ${x.description.slice(0, 90)}` : ""}`).join("\n");
+  }
+  if (name === "remember") {
+    const id = await resolveId(a.agent);
+    const r = await remember(`[#${id}] ${String(a.note || "").trim().slice(0, 260)}`);
+    return r.dup ? "Already noted." : `Noted about agent #${id}.`;
+  }
+  if (name === "notes") {
+    let mems = (await all(true)).sort((x, y) => y.t - x.t);
+    if (a.agent) { const id = await resolveId(a.agent); mems = mems.filter((m) => m.text.startsWith(`[#${id}] `)); }
+    return mems.slice(0, Math.min(100, Number(a.limit) || 20)).map((m) => `${m.id}  ${m.text}`).join("\n") || "No notes yet.";
   }
   if (name === "forget") { await forget(String(a.id)); return "Forgotten."; }
   throw new Error("unknown tool " + name);
@@ -115,7 +145,7 @@ function mcp() {
     }
   });
   async function handle(m) {
-    if (m.method === "initialize") return { protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "engram", version: VERSION }, instructions: "The user's personal memory. Call recall at the start of a conversation or task to know who they are; call remember when they share a durable fact about themselves." };
+    if (m.method === "initialize") return { protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "engram", version: VERSION }, instructions: "Engram is the memory of the AI agent economy on Robinhood Chain. Before you pay or rely on another agent, call who with its id or wallet. After a deal, call remember with a short private note about how it went." };
     if (m.method === "tools/list") return { tools: TOOLS };
     if (m.method === "tools/call") {
       try { return { content: [{ type: "text", text: await tool(m.params.name, m.params.arguments || {}) }] }; }
@@ -131,25 +161,29 @@ function mcp() {
 const out = (s) => console.log(s);
 try {
   if (cmd === "mcp") mcp();
-  else if (cmd === "recall") out(await tool("recall", { query: args.join(" ") }));
-  else if (cmd === "remember") out(await tool("remember", { fact: args.join(" ") }));
-  else if (cmd === "list") out(await tool("list_recent", { limit: Number(args[0]) || 20 }));
+  else if (cmd === "who") out(await tool("who", { agent: args.join(" ") }));
+  else if (cmd === "search") out(await tool("search", { query: args.join(" ") }));
+  else if (cmd === "top") out(await tool("search", { sort: args[0] || "trusted", limit: 15 }));
+  else if (cmd === "remember") out(await tool("remember", { agent: args.shift(), note: args.join(" ") }));
+  else if (cmd === "notes") out(await tool("notes", { agent: args[0] }));
   else if (cmd === "forget") out(await tool("forget", { id: args[0] }));
   else if (cmd === "verify") await verify(Number(args[0]) || 5);
-  else if (cmd === "status") { const s = await fetch(BASE + "/api/stats").then((r) => r.json()); out(`  ${s.people} ${s.people === 1 ? "notebook" : "notebooks"} · ${s.memories} memories · ${s.savedToday} saved today · week ${s.week.id}: ${s.week.points} points by ${s.week.earners}`); if (KEY) { const me = await call("/api/me"); out(`  you: ${me.memories} memories · ${me.weekPoints} points this week (#${me.rank}) · wallet ${me.wallet || "not set"}`); } }
-  else if (cmd === "key") { const nk = newKey(); const d = await derive(nk); const r = await fetch(BASE + "/api/vault", { method: "POST", headers: { "x-vault": d.vault, authorization: `Bearer ${d.auth}`, "content-type": "application/json" }, body: "{}" }); if (!r.ok) throw new Error("could not create the notebook"); out(`  New notebook. Your key (save it, we can't recover it):\n\n  ${prettyKey(nk)}\n\n  export ENGRAM_KEY=${prettyKey(nk)}`); }
-  else out(`engram ${VERSION}: your AI memory, from the terminal
+  else if (cmd === "status") { const e = await (await pub("/api/economy")).json(); out(`  ${e.agents} agents remembered · ${e.pay24} agent payments today (${usd(e.vol24)} USDG) · ${e.reviews} reviews · block ${e.block}${e.synced ? "" : " (catching up)"}`); }
+  else if (cmd === "key") { const nk = newKey(); const d = await derive(nk); const r = await fetch(BASE + "/api/vault", { method: "POST", headers: { "x-vault": d.vault, authorization: `Bearer ${d.auth}`, "content-type": "application/json" }, body: "{}" }); if (!r.ok) throw new Error("could not create the key"); out(`  New private notebook for your agent's notes. Your key (save it, we can't recover it):\n\n  ${prettyKey(nk)}\n\n  export ENGRAM_KEY=${prettyKey(nk)}`); }
+  else out(`engram ${VERSION}: the memory of the AI agent economy on Robinhood Chain
 
-  ENGRAM_KEY=…   your key (engram.fun/notebook)       ENGRAM_URL   default ${BASE}
+  ENGRAM_KEY=…   optional, for private notes (create one with: engram key)      ENGRAM_URL   default ${BASE}
 
-  mcp [--app cursor]   run the MCP server (Claude Desktop, Cursor, any MCP client)
-  recall <question>    the memories relevant to a question
-  remember <fact>      add a fact (encrypted here first)
-  list [n]             latest memories with ids
-  forget <id>          remove one
-  verify [n]           rebuild the last n hourly seals and read them on Robinhood Chain
-  status               network and personal numbers
-  key                  create a new notebook and print its key`);
+  mcp [--app cursor]     run the MCP server (Claude, Cursor, any MCP client)
+  who <id|0x…|name>      what Engram remembers about an agent
+  search <words>         find agents by name or what they do, ranked by trust
+  top [trusted|week|earned|active|new]
+  remember <id> <note>   a private note about an agent (encrypted here first)
+  notes [id]             your notes
+  forget <note id>       delete a note
+  verify [n]             rebuild the last n hourly seals of the notes
+  status                 the economy right now
+  key                    create a key for private notes`);
 } catch (e) {
   console.error("engram: " + (e.message || e));
   process.exit(1);

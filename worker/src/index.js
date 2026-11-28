@@ -3,6 +3,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { leafOf, levels, memoFor, memoFromCalldata, randomId, sha256hex } from "../../core/core.js";
 import SCHEMA from "../schema.sql";
+import { apply, tail, economy, list, resolve, profile, status, setTail } from "./economy.js";
+import { operate } from "./operator.js";
 
 const RPCS = ["https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com"];
 const USDG = "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
@@ -70,7 +72,7 @@ function adapter(storage) {
     all: async () => ({ results: exec(q, a).rows }),
     run: async () => ({ meta: { changes: exec(q, a).changes } }),
   });
-  return { prepare: (q) => stmt(q), batch: async (ss) => storage.transactionSync(() => ss.map((s) => ({ meta: { changes: exec(s.q, s.a).changes } }))) };
+  return { raw: sql, prepare: (q) => stmt(q), batch: async (ss) => storage.transactionSync(() => ss.map((s) => ({ meta: { changes: exec(s.q, s.a).changes } }))) };
 }
 
 const inc = (env, k, n = 1) => env.DB.prepare("INSERT INTO ctr (k, n) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET n = n + excluded.n").bind(k, n).run();
@@ -324,17 +326,31 @@ async function x402(req, env, url, description) {
 
 // ---------------------------------------------------------------- the store (one Durable Object)
 let statsMemo = { at: 0, body: null };
+let econMemo = { at: 0, body: null };
 const nextSeal = () => { const h = 3_600_000; return Math.floor(Date.now() / h) * h + h + 120_000; };
 export class Store extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec(SCHEMA);
+    try { ctx.storage.sql.exec("ALTER TABLE epochs ADD COLUMN sig TEXT"); } catch {}
     this.db = adapter(ctx.storage);
-    // Hourly seal via the object's own alarm (no account cron needed): fires at :02 every hour.
-    ctx.blockConcurrencyWhile(async () => { if ((await ctx.storage.getAlarm()) == null) await ctx.storage.setAlarm(nextSeal()); });
+    // One alarm drives everything: tail the chain every minute, seal + sign + anchor once an hour (no account cron).
+    ctx.blockConcurrencyWhile(async () => { if ((await ctx.storage.getAlarm()) == null) await ctx.storage.setAlarm(Date.now() + 5_000); });
   }
   async alarm() {
-    try { await sealHour({ ...this.env, DB: this.db }); } finally { await this.ctx.storage.setAlarm(nextSeal()); }
+    const env = { ...this.env, DB: this.db };
+    try {
+      const r = await tail(env);
+      await this.ctx.storage.put("lastTail", { at: Date.now(), ...r });
+    } catch (e) { await this.ctx.storage.put("lastTail", { at: Date.now(), error: String(e.message || e).slice(0, 200) }); }
+    try {
+      const due = (await this.ctx.storage.get("sealDue")) ?? nextSeal();
+      if (Date.now() >= due) {
+        await this.ctx.storage.put("sealDue", nextSeal());
+        await sealHour(env);
+        await operate(env).catch(() => {});
+      } else await this.ctx.storage.put("sealDue", due);
+    } finally { await this.ctx.storage.setAlarm(Date.now() + 60_000); }
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -349,6 +365,20 @@ export class Store extends DurableObject {
       if (url.pathname === "/api/stats") {
         if (Date.now() - statsMemo.at > 8000) statsMemo = { at: Date.now(), body: await stats(env) };
         return json(statsMemo.body);
+      }
+      if (url.pathname === "/api/economy") {
+        if (Date.now() - econMemo.at > 10_000) econMemo = { at: Date.now(), body: { ...(await economy(env)), tail: (await this.ctx.storage.get("lastTail")) || null } };
+        return json(econMemo.body);
+      }
+      if (url.pathname === "/api/admin/ingest" || url.pathname === "/api/admin/tail" || url.pathname === "/api/admin/recompute") {
+        if (!env.ADMIN_SECRET || req.headers.get("authorization") !== `Bearer ${env.ADMIN_SECRET}`) return err("unauthorized", 401);
+        if (url.pathname === "/api/admin/tail") return json(await tail(env));
+        if (url.pathname === "/api/admin/recompute") return json({ done: 0, last: null, status: await status(env) });
+        const b = await req.json();
+        if (b.tail != null) await setTail(env, b.tail, b.clock);
+        const touched = await apply(env, b.rows || {}, b.clock || null);
+        econMemo.at = 0;
+        return json({ ok: true, touched: touched.size });
       }
       return await route(req, env, url, url.pathname);
     } catch (e) {
@@ -425,9 +455,24 @@ export default {
           .on("title", { element: (e) => e.setInnerContent(esc(title)) })
           .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } }));
       }
+      if ((m = /^\/a\/([^/]{1,64})$/.exec(p))) {
+        const page = await env.ASSETS.fetch(new Request(new URL("/index.html", req.url)));
+        const pr = await (await cached("/api/agent/" + m[1], 60_000, () => store(env).fetch(new Request(new URL("/api/agent/" + m[1], req.url))))).json().catch(() => null);
+        if (!pr?.agent) return page;
+        const g = pr.agg || {};
+        const title = `${pr.agent.name} · Engram`;
+        const desc = `Paid ${(g.paid_in || 0).toFixed(2)} USDG by ${g.payers || 0} payers · ${g.fb_n || 0} reviews (${g.fb_paid_n || 0} from clients who paid it). The memory of agent #${pr.agent.id} on Robinhood Chain.`;
+        return new HTMLRewriter()
+          .on('meta[property="og:title"], meta[name="twitter:title"]', { element: (e) => e.setAttribute("content", title) })
+          .on('meta[property="og:description"], meta[name="twitter:description"], meta[name="description"]', { element: (e) => e.setAttribute("content", desc) })
+          .on("title", { element: (e) => e.setInnerContent(esc(title)) })
+          .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } }));
+      }
       if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
       let r;
       if (p === "/api/chain/payouts") r = await chainPayouts(env);
+      else if (req.method === "GET" && (p === "/api/economy" || p === "/api/agents" || /^\/api\/agent\/[^/]+(\/memory)?$/.test(p)))
+        r = await cached(p + url.search, p === "/api/economy" ? 10_000 : 20_000, () => store(env).fetch(req));
       else if (req.method === "GET" && (p === "/api/stats" || p === "/api/seals" || p === "/api/leaderboard" || p === "/api/payouts" || /^\/api\/seals\/\d+$/.test(p)))
         r = await cached(p + url.search, p === "/api/stats" ? 8000 : 30_000, () => store(env).fetch(req));
       else r = await store(env).fetch(req);
@@ -446,6 +491,24 @@ export default {
 
 async function route(req, env, url, p) {
   const M = req.method;
+  if (p === "/api/agents") return json(await list(env, url));
+  let am;
+  if ((am = /^\/api\/agent\/([^/]{1,64})(\/memory)?$/.exec(p))) {
+    const id = await resolve(env, decodeURIComponent(am[1]));
+    const pr = id == null ? null : await profile(env, id);
+    if (!pr) return err("No agent with that id, wallet or name on Robinhood Chain", 404);
+    if (am[2]) return new Response(pr.memory, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    return json(pr);
+  }
+  if ((am = /^\/api\/v1\/agent\/([^/]{1,64})$/.exec(p))) {
+    const pay = await x402(req, env, url, "Agent memory on Robinhood Chain (Engram)");
+    if (pay.res) return pay.res;
+    const id = await resolve(env, decodeURIComponent(am[1]));
+    const pr = id == null ? null : await profile(env, id);
+    const r = pr ? json(pr) : err("unknown agent", 404);
+    r.headers.set("x-payment-response", pay.receipt);
+    return r;
+  }
   if (p === "/api/vault" && M === "POST") return createVault(req, env);
   if (p === "/api/card" && M === "POST") return postCard(req, env);
   if (p === "/api/seals") {

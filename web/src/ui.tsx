@@ -88,13 +88,15 @@ export function useReveal(dep: unknown) {
 }
 
 /**
- * The memory core: a sphere of pixels (your notebook) that slowly turns. Neurons fire and the signal runs along
- * synapses; every few seconds a recalled memory travels out to one of your AIs. Canvas, pauses off screen.
+ * The memory core: a sphere of pixels (the economy's memory) that slowly turns. Neurons fire as payments and reviews
+ * land; every second or so a memory travels out to one of the agents named around it. Canvas, pauses off screen.
  */
-const MEMS = ["vegetarian", "10k on Saturdays", "night shifts", "lives in Lyon", "hates long emails", "allergic to peanuts", "learning Spanish", "Miso the cat", "black coffee", "saving for a flat", "TypeScript", "Léa", "early riser", "bad knee", "loves jazz", "standup at 9"];
-const AGENTS = [{ name: "ChatGPT", c: "#10a37f", ax: -0.92, ay: -0.62 }, { name: "Claude", c: "#d97757", ax: 0.95, ay: -0.18 }, { name: "Gemini", c: "#4f7cf3", ax: -0.78, ay: 0.72 }, { name: "Cursor", c: "#cfc6bd", ax: 0.7, ay: 0.8 }];
-export function NeuralCore({ agents = true, density = 1 }: { agents?: boolean; density?: number }) {
+const MEMS = ["paid 0.25 USDG", "review 92/100", "paid 1.00 USDG", "new agent", "paid 0.01 USDG", "review 40/100", "paid by 12 agents", "x402 call", "registered", "paid 3.20 USDG"];
+const AGENTS = [{ name: "Agent #221", c: "#ff7657", ax: -0.92, ay: -0.62 }, { name: "Agent #1", c: "#f6f1ec", ax: 0.95, ay: -0.18 }, { name: "Agent #6577", c: "#ffb199", ax: -0.78, ay: 0.72 }, { name: "Agent #26327", c: "#cfc6bd", ax: 0.7, ay: 0.8 }];
+export function NeuralCore({ agents = true, density = 1, tags, words }: { agents?: boolean; density?: number; tags?: { name: string; c?: string }[]; words?: string[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const live = useRef<{ tags: { name: string; c?: string }[]; words: string[] }>({ tags: [], words: [] });
+  live.current = { tags: tags || [], words: words || [] };
   useEffect(() => {
     const c = ref.current!;
     const ctx = c.getContext("2d")!;
@@ -113,6 +115,8 @@ export function NeuralCore({ agents = true, density = 1 }: { agents?: boolean; d
     const fire = (i: number, hop = 0) => { heat[i] = 1; if (hop < 6) for (const j of nb[i]) if (Math.random() < 0.66 - hop * 0.07) edges.push({ a: i, b: j, t: 0, hop }); };
     const frame = (ms: number) => {
       const t = ms / 1000, dt = Math.min(0.05, t - last); last = t;
+      const WD = live.current.words.length ? live.current.words : MEMS;
+      const AG = live.current.tags.length ? live.current.tags.slice(0, 4).map((g, k) => ({ ...AGENTS[k], name: g.name.slice(0, 22), c: g.c || ["#ff7657", "#f6f1ec", "#ffb199", "#cfc6bd"][k] })) : AGENTS;
       const R = Math.min(w * 0.36, h * 0.4), cx = w / 2, cy = h / 2;
       const ay = t * 0.13, ax = 0.38;
       const sy = Math.sin(ay), cyy = Math.cos(ay), sx = Math.sin(ax), cxx = Math.cos(ax);
@@ -125,7 +129,7 @@ export function NeuralCore({ agents = true, density = 1 }: { agents?: boolean; d
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      if (t - lastFire > 0.11) { lastFire = t; const i = (Math.random() * N) | 0; if (S[i * 3 + 2] > 0.45) { fire(i); if (Math.random() < 0.25) labels.push({ i, word: MEMS[(Math.random() * MEMS.length) | 0], t: 0 }); } }
+      if (t - lastFire > 0.11) { lastFire = t; const i = (Math.random() * N) | 0; if (S[i * 3 + 2] > 0.45) { fire(i); if (Math.random() < 0.25) labels.push({ i, word: WD[(Math.random() * WD.length) | 0], t: 0 }); } }
       // the mesh: faint synapses between neighbours on the visible side
       ctx.lineWidth = 0.6;
       ctx.beginPath();
@@ -166,9 +170,9 @@ export function NeuralCore({ agents = true, density = 1 }: { agents?: boolean; d
       }
       // agents: a recalled memory leaves the core and lands in one of your AIs
       if (agents) {
-        if (t - lastOut > 1.3) { lastOut = t; let i = (Math.random() * N) | 0; for (let n = 0; n < 20 && S[i * 3 + 2] < 0.6; n++) i = (Math.random() * N) | 0; fire(i); outs.push({ from: i, ag: (Math.random() * AGENTS.length) | 0, t: 0, word: MEMS[(Math.random() * MEMS.length) | 0] }); }
+        if (t - lastOut > 1.3) { lastOut = t; let i = (Math.random() * N) | 0; for (let n = 0; n < 20 && S[i * 3 + 2] < 0.6; n++) i = (Math.random() * N) | 0; fire(i); outs.push({ from: i, ag: (Math.random() * AG.length) | 0, t: 0, word: WD[(Math.random() * WD.length) | 0] }); }
         ctx.font = '600 13px "Geist", sans-serif';
-        const pos = AGENTS.map((g) => { const x = cx + g.ax * Math.min(w * 0.46, R * 1.45), y = cy + g.ay * R * 1.12; return [Math.max(14, Math.min(w - ctx.measureText(g.name).width - 26, x)), Math.max(18, Math.min(h - 18, y))]; });
+        const pos = AG.map((g) => { const x = cx + g.ax * Math.min(w * 0.46, R * 1.45), y = cy + g.ay * R * 1.12; return [Math.max(14, Math.min(w - ctx.measureText(g.name).width - 26, x)), Math.max(18, Math.min(h - 18, y))]; });
         outs = outs.filter((o) => {
           o.t += dt * 0.7;
           const [tx, ty] = pos[o.ag], fx = S[o.from * 3], fy = S[o.from * 3 + 1];
@@ -179,7 +183,7 @@ export function NeuralCore({ agents = true, density = 1 }: { agents?: boolean; d
           return o.t < 1.6;
         });
         ctx.font = '600 13px "Geist", sans-serif';
-        AGENTS.forEach((g, k) => {
+        AG.forEach((g, k) => {
           const tw0 = ctx.measureText(g.name).width;
           const x = Math.max(14, Math.min(w - tw0 - 26, pos[k][0])), y = Math.max(18, Math.min(h - 18, pos[k][1]));
           const busy = outs.some((o) => o.ag === k && o.t > 0.9 && o.t < 1.5);
@@ -290,28 +294,27 @@ export function Footer() {
       <div className="wrap">
         <div>
           <A to="/"><Logo /></A>
-          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>Your AI finally remembers you. And pays you in stock. Built on Robinhood Chain.</p>
+          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The memory of the AI agent economy on Robinhood Chain. Every payment and every review, read from the chain.</p>
           {s?.token ? <p className="ca">{s.ticker} · {s.token}</p> : null}
         </div>
         <div>
           <h5>Product</h5>
-          <A to="/notebook">My notebook</A>
-          <A to="/install">Chrome extension</A>
-          <A to="/chat">Private chat</A>
-          <A to="/#stock">Free stock</A>
+          <A to="/agents">Look up an agent</A>
+          <A to="/#live">Live payments</A>
+          <A to="/agents?sort=trusted">Most trusted</A>
+          <A to="/agents?sort=week">Most paid this week</A>
         </div>
         <div>
-          <h5>Proof</h5>
-          <A to="/verify">Verify the seals</A>
-          {s?.operator ? <A to={`https://robinhoodchain.blockscout.com/address/${s.operator}`}>Payout wallet</A> : null}
+          <h5>Build</h5>
+          <A to="/devs">MCP for your agent</A>
+          <A to="/devs#api">API and x402</A>
           <A to="https://github.com/bigrceo/engram">GitHub</A>
           <A to="/llms.txt">llms.txt</A>
         </div>
         <div>
           <h5>{s?.ticker ?? "$ENGRAM"}</h5>
           <A to="https://x.com/engramfun">X</A>
-          <A to="/devs">MCP + npx</A>
-          <A to="/devs#api">Agent API</A>
+          <A to="/verify">Verify the seals</A>
           {s?.buy ? <A to={s.buy}>Buy {s.ticker}</A> : null}
         </div>
         <div className="big-word" aria-hidden><PixelWord /></div>

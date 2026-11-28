@@ -352,3 +352,43 @@ footer .big-word { grid-column: 1 / -1; margin-top: 48px; height: clamp(90px, 16
 .define h2.display { font-size: clamp(64px, 9vw, 132px); }
 .define .pron { margin: 14px 0 0; color: var(--muted); font-size: 17px; }
 @media (max-width: 900px) { .define { grid-template-columns: 1fr; gap: 24px; } }
+
+/* ---------------------------------------------------------------- agent economy */
+.h3 { font-size: 24px; margin: 0 0 18px; letter-spacing: -0.03em; }
+.lookup { display: flex; gap: 10px; max-width: 620px; }
+.lookup .field { flex: 1; min-width: 0; }
+.lookup.big .field { height: 58px; font-size: 17px; border-radius: 999px; padding: 0 24px; }
+.lookup.big .btn { height: 58px; padding: 0 30px; }
+@media (max-width: 520px) { .lookup { flex-direction: column; } .lookup .btn { width: 100%; } }
+.pays { list-style: none; margin: 0; padding: 0; }
+.payrow { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; animation: rowin .45s var(--q) both; }
+.payrow .pr-who { display: flex; gap: 8px; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+.payrow .pr-who i { font-style: normal; color: var(--acc); flex: none; }
+.payrow .who { overflow: hidden; text-overflow: ellipsis; }
+.payrow b { font-weight: 600; white-space: nowrap; }
+.payrow b small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.payrow .pr-t { color: var(--muted-2); font-size: 13px; white-space: nowrap; }
+.who { color: var(--ink); }
+a.who:hover { color: var(--acc); }
+.face { display: block; flex: none; border-radius: 9px; object-fit: cover; background: #121212; box-shadow: inset 0 0 0 1px var(--line); }
+svg.face { padding: 3px; }
+.agentcell { display: flex; gap: 12px; align-items: center; color: var(--ink); min-width: 0; }
+.agentcell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.agentcell small { display: block; color: var(--muted-2); font-size: 12px; }
+.agentcell:hover span { color: var(--acc); }
+.agent-head { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+.agent-head .face { width: 88px; height: 88px; border-radius: 22px; }
+.agent-head h1.display { margin: 0; word-break: break-word; }
+@media (max-width: 640px) { .agent-head { grid-template-columns: 1fr; gap: 18px; } }
+.big-facts { grid-template-columns: repeat(4, 1fr); margin-top: 44px; }
+@media (max-width: 760px) { .big-facts { grid-template-columns: 1fr 1fr; } }
+.warn { margin-top: 28px; padding: 16px 20px; border-radius: 16px; background: rgb(var(--acc-rgb) / .07); box-shadow: inset 0 0 0 1px rgb(var(--acc-rgb) / .35); }
+.warn p { margin: 4px 0; color: var(--acc-light); font-size: 15px; }
+.code.memory { white-space: pre-wrap; font-size: 13.5px; }
+.small-code { font-size: 12.5px; white-space: pre-wrap; }
+.sorts { display: flex; gap: 22px; flex-wrap: wrap; margin: 30px 0 18px; border-bottom: 1px solid var(--line); }
+.sorts button { background: none; border: 0; color: var(--muted); font: 600 14.5px var(--sans); padding: 0 0 12px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.sorts button.on { color: var(--ink); border-bottom-color: var(--acc); }
+.agents-table td { vertical-align: middle; }
+@media (max-width: 760px) { .hide-m { display: none; } }
+.feed li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

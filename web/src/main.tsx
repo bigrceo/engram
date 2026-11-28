@@ -1,48 +1,32 @@
-import { StrictMode, useEffect, useRef, useState, lazy, Suspense } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { Home } from "./pages/Home";
-import { Notebook } from "./pages/Notebook";
 import { Verify } from "./pages/Verify";
 import { Devs } from "./pages/Devs";
-import { CardPage } from "./pages/CardPage";
-import { Install } from "./pages/Install";
-import { A, EdgePixels, Footer, Icon, Logo, XLogo, useReveal, useStats, useVault } from "./ui";
-const Chat = lazy(() => import("./pages/Chat"));
+import { Agents } from "./pages/Agents";
+import { Agent } from "./pages/Agent";
+import { A, EdgePixels, Footer, Icon, Logo, XLogo, useReveal, useStats } from "./ui";
 
 type Row = [icon: string, title: string, desc: string, href: string];
 const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
   product: {
     label: "Product",
     rows: [
-      ["book", "My notebook", "Everything your AIs know about you.", "/notebook"],
-      ["puzzle", "Chrome extension", "ChatGPT, Claude and Gemini remember you.", "/install"],
-      ["chat", "Private chat", "An AI that runs inside your browser.", "/chat"],
-      ["code", "For devs", "MCP for Claude Desktop and Cursor, npx, API.", "/devs"],
+      ["eye", "Look up an agent", "Its payments, its reviews, its warning signs.", "/agents"],
+      ["chart", "Live payments", "Agents paying agents, right now.", "/#live"],
+      ["bolt", "MCP for your agent", "Claude, Cursor, any MCP app. One line.", "/devs"],
+      ["code", "API and x402", "JSON for everyone, pay per call for agents.", "/devs#api"],
     ],
     cards: [
-      ["card", "Your AI card", "What ChatGPT knows about you, in 30 s.", "/#know"],
-      ["gift", "Free stock", "Points become NVIDIA every Monday.", "/#stock"],
-    ],
-  },
-  proof: {
-    label: "Proof",
-    rows: [
-      ["seal", "Verify", "Hourly seals, checked in your browser.", "/verify"],
-      ["key", "Your key", "Encrypted on your device. We can't read it.", "/#proof"],
-      ["coin", "Payout wallet", "Every NVIDIA payment, on chain.", "/#stock"],
-      ["code", "Source code", "github.com/bigrceo/engram", "https://github.com/bigrceo/engram"],
-    ],
-    cards: [
-      ["eye", "Read journal", "Every app that read your notebook.", "/notebook"],
-      ["bolt", "Agent API", "Pay per call in USDG over x402.", "/devs#api"],
+      ["seal", "Most trusted", "Ranked by reviews from clients who paid.", "/agents?sort=trusted"],
+      ["coin", "Most paid this week", "Where the USDG goes.", "/agents?sort=week"],
     ],
   },
 };
-const LINKS: [string, string][] = [["Home", "/"], ["Notebook", "/notebook"], ["Private chat", "/chat"], ["Extension", "/install"]];
+const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["How it works", "/#how"], ["For your agent", "/devs"]];
 
 function Header({ path }: { path: string }) {
-  const v = useVault();
   const s = useStats(60_000);
   const [glass, setGlass] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
@@ -75,7 +59,7 @@ function Header({ path }: { path: string }) {
           <div className="nav-right">
             {s?.token ? <button className="nav-ca" title="Copy contract address" onClick={() => { navigator.clipboard?.writeText(s.token!); setOk(true); setTimeout(() => setOk(false), 1200); }}>{s.ticker} <span>{ok ? "copied" : `${s.token.slice(0, 6)}…${s.token.slice(-4)}`}</span></button> : null}
             <a className="nav-x" href="https://x.com/engramfun" target="_blank" rel="noreferrer" aria-label="Engram on X"><XLogo /></a>
-            <A to="/notebook" className="btn red sm">{v.key ? "My notebook" : "Start free"}</A>
+            <A to="/agents" className="btn red sm">Look up an agent</A>
             <button type="button" className={`nav-burger ${mob ? "x" : ""}`} aria-label="Menu" onClick={() => setMob((x) => !x)}><i /><i /></button>
           </div>
         </div>
@@ -103,7 +87,7 @@ function Header({ path }: { path: string }) {
         ))}
         <div className={`mlist ${mob ? "show" : ""}`}>
           <div>
-            {[...LINKS.slice(1), ...[...MENUS.product.rows.slice(3), ...MENUS.proof.rows].map((r) => [r[1], r[3]] as [string, string])].map(([t, h]) => <A key={t + h} to={h}>{t}<span>↗</span></A>)}
+            {[...LINKS, ...MENUS.product.cards.map((r) => [r[1], r[3]] as [string, string]), ["Verify", "/verify"] as [string, string]].map(([t, h]) => <A key={t + h} to={h}>{t}<span>↗</span></A>)}
           </div>
         </div>
       </div>
@@ -114,7 +98,7 @@ function Header({ path }: { path: string }) {
 function App() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const f = () => setPath(location.pathname);
+    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · memory for AI agents on Robinhood Chain"; };
     addEventListener("popstate", f);
     return () => removeEventListener("popstate", f);
   }, []);
@@ -123,13 +107,11 @@ function App() {
   }, [path]);
   useReveal(path);
   let page: React.ReactNode;
-  const card = /^\/c\/([0-9a-f]{10})$/.exec(path);
-  if (card) page = <CardPage id={card[1]} />;
-  else if (path === "/notebook") page = <Notebook />;
+  const ag = /^\/a\/([^/]+)$/.exec(path);
+  if (ag) page = <Agent id={decodeURIComponent(ag[1])} />;
+  else if (path === "/agents") page = <Agents />;
   else if (path === "/verify") page = <Verify />;
   else if (path === "/devs") page = <Devs />;
-  else if (path === "/install") page = <Install />;
-  else if (path === "/chat") page = <Suspense fallback={<div className="wrap page"><div className="spin" /></div>}><Chat /></Suspense>;
   else page = <Home />;
   return (<><EdgePixels /><Header path={path} />{page}<Footer /></>);
 }

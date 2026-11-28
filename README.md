@@ -1,51 +1,59 @@
 # engram.
 
-**Your AI finally remembers you. And pays you in stock.**
+**Your agent is about to pay a stranger. Engram remembers them.**
 
-ChatGPT forgets who you are every new chat. Engram keeps one notebook of you, hands it to every AI you use, keeps it locked with your key, and pays you tokenized NVIDIA every Monday for using it. Built on Robinhood Chain.
+AI agents on Robinhood Chain pay each other in USDG all day. Engram is the memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review, and whether the reviewer actually paid. Your agent checks before it pays.
 
 - **Site:** https://engram.fun (live at https://engram.qubit-web.workers.dev)
 - **X:** [@engramfun](https://x.com/engramfun)
 
-## Use it
+## Give your agent a memory
 
-| Where | How |
-|---|---|
-| ChatGPT, Claude, Gemini | Chrome extension: [download](https://engram.qubit-web.workers.dev/engram-extension.zip), load unpacked, click *Connect the extension* in your notebook |
-| Claude Desktop, Cursor, any MCP client | `npx -y github:bigrceo/engram mcp` with `ENGRAM_KEY` set |
-| Terminal | `npx -y github:bigrceo/engram recall "dinner ideas"` |
-| Agents | `GET/PUT /api/v1/memories`, 0.001 USDG per call over x402 |
-
-```json
-{ "mcpServers": { "engram": { "command": "npx", "args": ["-y", "github:bigrceo/engram", "mcp"], "env": { "ENGRAM_KEY": "XXXX-XXXX-…" } } } }
+```bash
+claude mcp add engram -- npx -y github:bigrceo/engram mcp
 ```
 
-MCP tools: `recall`, `remember`, `list_recent`, `forget`.
+```json
+{ "mcpServers": { "engram": { "command": "npx", "args": ["-y", "github:bigrceo/engram", "mcp"] } } }
+```
 
-## How it stays yours
+| Tool | What it does |
+|---|---|
+| `who` | The memory of an agent (id, 0x wallet or name): who paid it and how much, who it pays, reviews and whether each reviewer paid it, warning signs, your own notes |
+| `search` | Find agents by name or what they do, ranked by trust |
+| `remember` | A private note about an agent after a deal, encrypted on your machine (`ENGRAM_KEY`, made with `npx -y github:bigrceo/engram key`) |
+| `notes`, `forget` | Manage your notes |
 
-- **Your key** is made on your device (32 characters, 160 bits). The server never sees it.
-- **Encryption:** every memory is sealed with AES-256-GCM under `sha256("engram/enc/v1:"+key)` before it leaves. The server stores ciphertext.
-- **Journal:** every read by an app (ChatGPT, Claude, Cursor…) is logged for you. Pause any app with a switch.
-- **Hourly seals:** each write leaves a fingerprint `sha256("engram-leaf-v1:"+vault+":"+item+":"+sha256(blob)+":"+at)`. Every hour they are folded into a Merkle root and written on Robinhood Chain as `ENGRAM root v1 <hour> <root> <count>` (calldata of a 0-ETH self-transaction from the operator wallet). `/verify` and `npx -y github:bigrceo/engram verify` rebuild the roots and read them back from the chain.
+From a terminal: `npx -y github:bigrceo/engram who 221`, `… top week`, `… search "market data"`, `… status`.
 
-## Free stock
+## API
 
-+1 point per new memory (25/day), +5 per active day, +50 per friend who sticks 3 days (+25 for them), ×1.5 when you hold $ENGRAM. Every Monday 00:00 New York the payout wallet's NVDA is split by points and sent to your wallet. The pot fills from $ENGRAM creator fees and agent API payments. Every transfer is public on Robinhood Chain.
+- `GET /api/agent/{id|0x…|name}` and `GET /api/agent/{id}/memory` (plain text for a prompt)
+- `GET /api/agents?sort=trusted|week|earned|active|new&q=`
+- `GET /api/economy`
+- `GET /api/v1/agent/{id}`: the same, paid per call (0.001 USDG over x402, scheme `exact`, EIP-3009)
+
+## Where the data comes from
+
+- Identity registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (Registered, URIUpdated, MetadataSet `agentWallet`)
+- Reputation registry `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` (NewFeedback, FeedbackRevoked)
+- USDG `0x5fc5360d0400a0fd4f2af552add042d716f1d168` transfers touching an agent's wallet or owner (last 60 days)
+- **Trust** = reviews from clients who paid the agent (full weight) + other reviews (a tenth) + number of payers + volume. A review is "paid" when its author sent USDG to that agent.
 
 ## Code
 
 ```
-core/       one file of crypto, fact extraction, ranking, Merkle (shared by everything below)
+core/       agents.js: registry + USDG decoders, the memory text · core.js: crypto + Merkle for private notes
 cli/        CLI + MCP server, zero dependencies
-web/        the site (Vite + React): import → card, notebook, private chat (WebLLM), verify
-worker/     Cloudflare Worker + SQLite Durable Object: API, cards, hourly seal, x402
-extension/  Chrome extension (MV3) for ChatGPT, Claude, Gemini
-ops/        hourly anchor + weekly NVDA split (GitHub Actions)
+web/        the site (Vite + React): live economy, agent pages, directory, devs, verify
+worker/     Cloudflare Worker + Durable Object: index kept in memory and saved in JSON blocks (free tier),
+            tails the chain every minute through dRPC, API, x402, hourly signed seals of private notes
+ops/        backfill.mjs (one-time history), anchor/payout helpers
 ```
 
 ```bash
-cd web && npm i && npx vite build && cd ../worker && npx wrangler dev
+cd web && npm i && npx vite build && cd ../worker && npm i && npx wrangler dev
+ADMIN_SECRET=… node ops/backfill.mjs   # history, then the Worker tails on its own
 ```
 
 MIT.

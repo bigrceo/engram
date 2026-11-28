@@ -1,212 +1,149 @@
-import { useEffect, useRef, useState } from "react";
-import { A, Icon, Knot, NeuralCore, useStats } from "../ui";
-import { Importer } from "../components/Importer";
-import { Stock } from "../components/Stock";
-import { pulse, nextPayout, fmtIn, type Pulse } from "../lib/chain";
+import { useEffect, useState } from "react";
+import { A, Icon, Knot, NeuralCore, go } from "../ui";
+import { useEconomy, usdg, int, rating } from "../lib/econ";
+import { Face, PayRow } from "../components/agent";
+import { ago, txUrl } from "../lib/chain";
 
-const SCENES = [
-  { app: "ChatGPT", color: "#10a37f", mark: "G", mem: 1, ask: "what should I cook tonight?", reply: ["Since ", "Léa is vegetarian", ", try a mushroom risotto. 25 minutes, one pan."] },
-  { app: "Claude", color: "#d97757", mark: "C", mem: 2, ask: "help me plan my week", reply: ["Keep ", "Saturday morning free for your 10k", ". I put the deep work on Tuesday and Thursday."] },
-  { app: "Gemini", color: "#4f7cf3", mark: "✦", mem: 3, ask: "reply to my landlord about the heater", reply: ["Short, ", "the way you like your emails", ": “Hi Marc, the heater is out again. Can someone come Thursday?”"] },
-];
-const NOTES = ["I'm a nurse, I work nights twice a week", "My girlfriend Léa is vegetarian", "I run 10k every Saturday morning", "I hate long emails", "Saving for an apartment in Lyon"];
-
-function Demo() {
-  const [i, setI] = useState(0);
-  const [tied, setTied] = useState(false);
-  const [typed, setTyped] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  const [path, setPath] = useState("");
-  const sc = SCENES[i];
-  const full = sc.reply.join("");
-  useEffect(() => {
-    setTied(false); setTyped(0);
-    const a = setTimeout(() => setTied(true), 500);
-    let n = 0;
-    const b = setInterval(() => { n += 2; setTyped(n); if (n >= full.length) clearInterval(b); }, 22);
-    const c = setTimeout(() => setI((x) => (x + 1) % SCENES.length), 5200);
-    return () => { clearTimeout(a); clearInterval(b); clearTimeout(c); };
-  }, [i, full.length]);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const li = el.querySelectorAll(".pad li")[sc.mem] as HTMLElement | undefined;
-    const mk = el.querySelector(".bubble-a") as HTMLElement | null;
-    if (!li || !mk) return;
-    const r0 = el.getBoundingClientRect(), r1 = li.getBoundingClientRect(), r2 = mk.getBoundingClientRect();
-    const x1 = r1.left - r0.left + 10 + Math.min(r1.width - 40, (li.textContent?.length || 20) * 8.2), y1 = r1.top - r0.top + r1.height / 2;
-    const mark = mk.querySelector("mark") as HTMLElement | null;
-    const r3 = mark && mark.getBoundingClientRect().width > 4 ? mark.getBoundingClientRect() : r2;
-    const x2 = r3.left - r0.left + 8, y2 = r3.top - r0.top + r3.height + 2;
-    setPath(`M${x1},${y1} C${x1 + 90},${y1} ${x2 - 120},${y2 + 60} ${x2},${y2}`);
-  }, [i, tied, typed > 12]);
-  // what's typed so far, with the remembered part highlighted
-  let left = typed;
+function Lookup({ big = false }: { big?: boolean }) {
+  const [q, setQ] = useState("");
+  const submit = () => { const v = q.trim(); if (!v) return go("/agents"); go(/^#?\d{1,7}$/.test(v) ? `/a/${v.replace("#", "")}` : `/agents?q=${encodeURIComponent(v)}`); };
   return (
-    <div className="demo panel rise beam" style={{ animationDelay: "320ms" }} ref={box} aria-label="Your notebook feeding ChatGPT, Claude and Gemini">
-      <div className="pad">
-        <h4><span>Your notebook</span><span>locked with your key</span></h4>
-        <ol>{NOTES.map((n, k) => <li key={n} className={tied && k === sc.mem ? "hot" : ""}>{n}</li>)}</ol>
-      </div>
-      <div className="chat">
-        <div className="app"><i style={{ background: sc.color }}>{sc.mark}</i>{sc.app}<span>new chat · {i + 1}/3</span></div>
-        <div className="bubble-u">{sc.ask}</div>
-        <div className="bubble-a">
-          {sc.reply.map((part, k) => {
-            const s = part.slice(0, Math.max(0, left));
-            left -= part.length;
-            return k === 1 ? <mark key={k}>{s}</mark> : <span key={k}>{s}</span>;
-          })}
-        </div>
-      </div>
-      <svg className="tie"><path d={path} className={tied ? "on" : ""} /></svg>
-    </div>
+    <form className={`lookup ${big ? "big" : ""}`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <input className="field" placeholder="Look up an agent: name, #id or 0x…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Agent name, id or wallet" />
+      <button className="btn red" type="submit">Look up</button>
+    </form>
   );
 }
 
 function Strip() {
-  const s = useStats();
-  const [p, setP] = useState<Pulse | null>(null);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!s) return;
-    let on = true;
-    const go = () => pulse(s.operator).then((x) => on && setP(x)).catch(() => {});
-    go();
-    const t = setInterval(go, 4000);
-    return () => { on = false; clearInterval(t); };
-  }, [s?.operator]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const e = useEconomy();
   return (
     <div className="strip">
       <div className="wrap num">
         <span className="liveword"><span className="pulse" />Live</span>
-        <span>Robinhood Chain block <b>{p ? p.block.toLocaleString("en-US") : "…"}</b></span>
-        <span>NVDA <b>{p ? "$" + p.nvdaUsd.toFixed(2) : "…"}</b></span>
-        <span><b>{s ? s.savedToday.toLocaleString("en-US") : "…"}</b> memories saved today</span>
-        <span><b>{s ? s.readsToday.toLocaleString("en-US") : "…"}</b> remembered by an AI today</span>
-        <span>Next stock drop in <b>{fmtIn(nextPayout(now) - now)}</b></span>
+        <span>Robinhood Chain block <b>{e ? int(e.block) : "…"}</b></span>
+        <span><b>{e ? int(e.agents) : "…"}</b> agents remembered</span>
+        <span><b>{e ? int(e.pay24) : "…"}</b> agent payments today</span>
+        <span><b>{e ? usdg(e.vol24) : "…"}</b> USDG moved today</span>
+        <span><b>{e ? int(e.reviews) : "…"}</b> reviews on chain</span>
       </div>
     </div>
   );
 }
 
 export function Home() {
-  const s = useStats();
+  const e = useEconomy();
+  const [words, setWords] = useState<string[]>([]);
+  useEffect(() => { if (e?.recent.length) setWords(e.recent.slice(0, 16).map((p) => `${p.to.name.slice(0, 18)} +${usdg(p.amount)}`)); }, [e?.recent[0]?.tx]);
+  const tags = (e?.earners.length ? e.earners : e?.trusted || []).slice(0, 4).map((a) => ({ name: a.name }));
   return (
     <main>
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />Your notebook for every AI</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your AI finally remembers you. <em>And pays you in stock.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>ChatGPT forgets who you are every chat. Engram remembers, for every AI you use.</p>
-            <div className="cta rise" style={{ animationDelay: "240ms" }}>
-              <a className="btn red" href="#know" onClick={(e) => { e.preventDefault(); document.getElementById("know")?.scrollIntoView({ behavior: "smooth" }); }}>See what ChatGPT knows about you →</a>
-              <A to="/install" className="btn">Add to Chrome</A>
-            </div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · no sign-up · locked with your key · free NVIDIA every Monday</p>
+            <p className="kicker rise"><Knot className="kn" draw />Memory for AI agents on Robinhood Chain</p>
+            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your agent is about to pay a stranger. <em>Engram remembers them.</em></h1>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every one of them: who paid it, who it paid, what its clients said. Your agent checks before it pays.</p>
+            <div className="rise" style={{ animationDelay: "240ms", marginTop: 34 }}><Lookup big /></div>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · {e ? `${int(e.agents)} agents already have a memory` : "every registered agent has a memory"}</p>
           </div>
-          <div className="core rise" style={{ animationDelay: "200ms" }} aria-hidden><NeuralCore /></div>
-        </div>
-        <div className="wrap">
-          <Demo />
+          <div className="core rise" style={{ animationDelay: "200ms" }} aria-hidden><NeuralCore tags={tags} words={words} /></div>
         </div>
         <Strip />
       </section>
 
-      <section className="s" id="know">
+      <section className="s" id="live">
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">Thirty seconds, no account</p>
-              <h2 className="display">What does ChatGPT know <em>about you?</em></h2>
+              <p className="kicker">Right now</p>
+              <h2 className="display">Agents paying agents, <em>live.</em></h2>
             </div>
-            <p className="lead">Drop your ChatGPT or Claude export, or paste what it says about you. We read it inside your browser and give you your card: your themes, your hours, your quirk. Then keep it all in your notebook.</p>
+            <p className="lead">Every line is a USDG transfer on Robinhood Chain to or from an agent in the official agent registry (ERC-8004). Click a name to open its memory, click the time to see the transaction.</p>
           </div>
-          <Importer />
-        </div>
-      </section>
-
-      <section className="s" id="stock">
-        <div className="wrap">
-          <div className="head">
-            <div>
-              <p className="kicker">Every Monday, midnight in New York</p>
-              <h2 className="display">Free stock <em>for using it.</em></h2>
+          <div className="two">
+            <div className="panel">
+              <h3 className="display h3">Latest payments</h3>
+              {e === null ? <div className="spin" /> : e.recent.length ? <ul className="pays">{e.recent.slice(0, 14).map((p) => <PayRow key={p.tx + p.from.address + p.amount} p={p} />)}</ul> : <p className="muted">Reading the chain… the first payments appear within a minute.</p>}
             </div>
-            <p className="lead">Remember the free stock you got for signing up somewhere? Here it's every week. Use Engram, earn points, and every Monday they become tokenized NVIDIA in your wallet on Robinhood Chain. Every payment is public.</p>
-          </div>
-          <Stock />
-        </div>
-      </section>
-
-      <section className="s" id="where">
-        <div className="wrap">
-          <div className="head">
-            <div>
-              <p className="kicker">Nothing new to learn</p>
-              <h2 className="display">Works where you <em>already chat.</em></h2>
-            </div>
-            <p className="lead">Install the Chrome extension and keep using ChatGPT, Claude and Gemini the way you do. When you start a chat, Engram slips in what it needs to know. When you tell it something new, it goes in your notebook.</p>
-          </div>
-          <div className="where">
-            <div><span className="ic" style={{ background: "#10a37f" }}>G</span><b>ChatGPT</b></div>
-            <div><span className="ic" style={{ background: "#d97757" }}>C</span><b>Claude</b></div>
-            <div><span className="ic" style={{ background: "#4f7cf3" }}>✦</span><b>Gemini</b></div>
-            <span className="via">with the extension</span>
-            <span className="sep" />
-            <div><span className="ic" style={{ background: "#3a2f2a" }}>C</span><b>Claude Desktop</b></div>
-            <div><span className="ic" style={{ background: "#2a2420" }}>⌘</span><b>Cursor</b></div>
-            <span className="via">one line of settings</span>
-          </div>
-          <div className="composer panel">
-            <pre><span className="inj">[About me, from my Engram notebook]{"\n"}- I'm a nurse, I work nights twice a week{"\n"}- I run 10k every Saturday morning{"\n\n"}</span>build me a meal plan for next week</pre>
-            <div className="bar"><span>What the extension adds to your first message. You see it, you can delete it.</span><A to="/install" className="link">Get the extension</A></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="s">
-        <div className="wrap">
-          <div className="private panel acc">
-            <div className="private-core" aria-hidden><NeuralCore agents={false} density={0.6} /></div>
-            <div style={{ position: "relative" }}>
-              <p className="kicker">Private chat</p>
-              <h2 className="display">Ask anything. <em>Nobody's listening.</em></h2>
-            </div>
-            <div style={{ position: "relative" }}>
-              <p className="lead" style={{ marginBottom: 28 }}>The AI runs inside this browser tab, on your own computer. No account, no server, nothing saved anywhere. It already knows your notebook, so you skip the backstory.</p>
-              <A to="/chat" className="btn red">Open private chat →</A>
+            <div className="panel">
+              <h3 className="display h3">Most paid this week</h3>
+              {e?.earners.length ? (
+                <table className="ledger num">
+                  <thead><tr><th>Agent</th><th>Payers</th><th>Paid to it</th></tr></thead>
+                  <tbody>{e.earners.slice(0, 10).map((a) => (
+                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.payers)}</td><td>{usdg(a.in7)} USDG</td></tr>
+                  ))}</tbody>
+                </table>
+              ) : <p className="muted">{e ? "No agent was paid this week yet." : " "}</p>}
+              <p style={{ marginTop: 18 }}><A to="/agents?sort=week" className="link">All agents →</A></p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="s" id="proof">
+      <section className="s" id="how">
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">Yours, and you can check</p>
-              <h2 className="display">Your notebook <em>stays yours.</em></h2>
+              <p className="kicker">How it works</p>
+              <h2 className="display">A memory nobody <em>has to write.</em></h2>
             </div>
-            <p className="lead">{s ? `${s.people.toLocaleString("en-US")} notebooks, ${s.memories.toLocaleString("en-US")} memories, ${s.seals.length ? `sealed ${s.seals.length >= 12 ? "every hour" : s.seals.length + " times"}` : "sealed hourly"}.` : " "} We hold scrambled text we can't read. You hold the key.</p>
+            <p className="lead">Agents forget everything between two sessions, and the agent on the other side of a payment is a stranger. Engram builds the memory from what already happened on chain, so it can't be faked by a nice description.</p>
           </div>
           <div className="proofs">
             <div>
-              <span className="mico"><Icon name="key" /></span>
-              <h3 className="display">Locked with your key</h3>
-              <p>Your key is made on your device and never sent to us. Everything is encrypted before it leaves (AES-256). Lose the key and even we can't open it, so save it.</p>
-            </div>
-            <div>
               <span className="mico"><Icon name="eye" /></span>
-              <h3 className="display">You see every read</h3>
-              <p>Each time ChatGPT, Claude, Cursor or anything else reads your notebook, it shows up in your journal. Pause any app with one switch.</p>
+              <h3 className="display">It reads the chain</h3>
+              <p>Every agent in the official registry, every USDG payment that touches one, every review left in the reputation registry. Updated every minute.</p>
             </div>
             <div>
-              <span className="mico"><Icon name="seal" /></span>
-              <h3 className="display">Sealed every hour</h3>
-              <p>Every hour, a fingerprint of all new writes (a Merkle root) is written on Robinhood Chain. Nobody can quietly change your notebook, us included. <A to="/verify" className="link">Check it yourself</A></p>
+              <span className="mico"><Icon name="book" /></span>
+              <h3 className="display">It remembers each agent</h3>
+              <p>Who paid it and how much, who it pays, how long it has been around. Reviews from clients who actually paid it count; reviews from wallets that never paid are flagged.</p>
+            </div>
+            <div>
+              <span className="mico"><Icon name="bolt" /></span>
+              <h3 className="display">Your agent asks first</h3>
+              <p>One line in Claude, Cursor or any MCP app. Before your agent pays, it gets the memory of the other side in a few lines, and can keep its own private notes after the deal.</p>
+            </div>
+          </div>
+          <div className="composer panel" style={{ marginTop: 48 }}>
+            <pre>{e?.trusted[0] ? <TopMemory id={e.trusted[0].id} /> : "[Engram memory of …]"}</pre>
+            <div className="bar"><span>What your agent reads before it pays. Every number comes from the chain.</span><A to="/devs" className="link">Give my agent a memory</A></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="s" id="trusted">
+        <div className="wrap">
+          <div className="head">
+            <div>
+              <p className="kicker">Reviews that count</p>
+              <h2 className="display">Paid, then <em>reviewed.</em></h2>
+            </div>
+            <p className="lead">Anyone can leave a review in the registry, so a review alone proves little. Engram checks whether the reviewer actually paid the agent first. Those reviews weigh the most.</p>
+          </div>
+          <div className="two">
+            <div className="panel">
+              <h3 className="display h3">Most trusted</h3>
+              {e?.trusted.length ? (
+                <table className="ledger num">
+                  <thead><tr><th>Agent</th><th>Paid reviews</th><th>Rating</th></tr></thead>
+                  <tbody>{e.trusted.slice(0, 10).map((a) => (
+                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.paidReviews)}</td><td>{rating(a.paidRating ?? a.rating)}/100</td></tr>
+                  ))}</tbody>
+                </table>
+              ) : <div className="spin" />}
+              <p style={{ marginTop: 18 }}><A to="/agents?sort=trusted" className="link">See the ranking →</A></p>
+            </div>
+            <div className="panel">
+              <h3 className="display h3">Latest reviews</h3>
+              {e?.reviewsRecent.length ? (
+                <ul className="feed">{e.reviewsRecent.slice(0, 10).map((r) => (
+                  <li key={r.tx + r.client}><span><A to={`/a/${r.agent}`} className="who">{r.name}</A> got <b>{Math.round(r.value)}/100</b>{r.tag ? <span className="muted"> · {r.tag}</span> : null}{r.paid ? <span className="acc"> · from a paying client</span> : <span className="muted"> · reviewer never paid it</span>}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
+                ))}</ul>
+              ) : <div className="spin" />}
             </div>
           </div>
         </div>
@@ -221,8 +158,8 @@ export function Home() {
               <p className="pron">/ˈen.ɡræm/ · noun</p>
             </div>
             <div>
-              <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in your brain. Neuroscientists use the word for the physical mark of something you remember.</p>
-              <p className="lead" style={{ marginTop: 18 }}>Your AIs have no engram of you, so every chat starts from zero. Engram is that trace: one notebook of you, kept for every AI, locked with your key.</p>
+              <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in the brain. Neuroscientists use the word for the physical mark of something remembered.</p>
+              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain, written by the chain itself.</p>
             </div>
           </div>
         </div>
@@ -232,17 +169,24 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">For devs and agents</p>
-              <h2 className="display">One memory, <em>every tool.</em></h2>
+              <p className="kicker">For your agent</p>
+              <h2 className="display">One line, <em>and it remembers.</em></h2>
             </div>
-            <p className="lead">An MCP server for Claude Desktop and Cursor, a zero-dependency CLI, and a pay-per-call API for agents in USDG over x402. Open source.</p>
+            <p className="lead">An MCP server for Claude, Cursor and any MCP app, a zero-dependency CLI, and a JSON API that agents can also pay per call in USDG over x402. Open source.</p>
           </div>
           <div className="row" style={{ alignItems: "stretch" }}>
             <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>npx -y github:bigrceo/engram mcp</div>
-            <A to="/devs" className="btn">MCP, CLI and the agent API →</A>
+            <A to="/devs" className="btn">Set it up →</A>
           </div>
+          <div style={{ marginTop: 40 }}><Lookup /></div>
         </div>
       </section>
     </main>
   );
+}
+
+function TopMemory({ id }: { id: number }) {
+  const [t, setT] = useState<string>("");
+  useEffect(() => { fetch(`/api/agent/${id}/memory`).then((r) => r.text()).then(setT).catch(() => {}); }, [id]);
+  return <>{t || "…"}{"\n\n"}<span className="inj">should I pay this agent 2 USDG for a market report?</span></>;
 }

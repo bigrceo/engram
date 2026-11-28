@@ -47,3 +47,7 @@ CREATE TABLE IF NOT EXISTS ctr (k TEXT PRIMARY KEY, n INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS wk (vault TEXT NOT NULL, week TEXT NOT NULL, pts INTEGER NOT NULL, PRIMARY KEY (vault, week));
 CREATE INDEX IF NOT EXISTS wk_rank ON wk (week, pts);
 CREATE INDEX IF NOT EXISTS vaults_ref ON vaults (ref);
+-- Small key/value state (indexer cursor, block clock, operator status).
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+-- The agent economy lives in the Durable Object's memory, saved as JSON blocks in `blobs` (see src/economy.js).
+CREATE TABLE IF NOT EXISTS blobs (k TEXT PRIMARY KEY, v TEXT NOT NULL);
