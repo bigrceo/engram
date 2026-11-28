@@ -163,7 +163,7 @@ main { position: relative; z-index: 1; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 34px; }
 .cta-note { margin-top: 16px; font-size: 14px; color: var(--muted); }
 .core { position: relative; height: 600px; margin-right: -40px; }
-@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; min-height: 0; } .core { height: 420px; margin: 0 -16px; } .hero { padding-top: 104px; } }
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; min-height: 0; } .core { height: 380px; margin: 0 -16px; } .hero { padding-top: 104px; } }
 .knot-px { display: inline-block; }
 .kicker .kn { width: 30px; height: 14px; }
 @keyframes px-in { from { opacity: 0; transform: translateY(-2px); } }
@@ -344,3 +344,5 @@ footer .big-word { grid-column: 1 / -1; margin-top: 48px; height: clamp(90px, 16
 .bar-p i { display: block; height: 100%; background: var(--acc); transition: width .3s; box-shadow: 0 0 12px var(--acc); }
 @keyframes knot { to { stroke-dashoffset: 0; } }
 .kicker .kn { width: 28px; height: 19px; }
+.devs > div:first-child { grid-column: 1 / -1; }
+.code { scrollbar-width: thin; }

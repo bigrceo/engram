@@ -67,7 +67,7 @@ export default function Chat() {
       <h1 className="display">Ask anything. <em>Nobody's listening.</em></h1>
       <p className="lead" style={{ marginBottom: 32 }}>This AI runs on your own computer, inside this tab. No account, no server, nothing saved. {v.key ? `It knows your notebook (${live().length} memories), and only the relevant lines go into its prompt.` : <>Start <A to="/notebook" className="link">a notebook</A> and it will know you too.</>}</p>
       <div className="grid-nb">
-        <div className="chatbox">
+        <div className="chatbox panel">
           <div className="chatlog" ref={log}>
             {!msgs.length ? <p className="muted">Try “what should I cook tonight?” or “help me answer my boss”.</p> : null}
             {msgs.map((m, i) => <div key={i} className={m.role === "user" ? "u" : "a"}>{m.content || (busy && i === msgs.length - 1 ? (load ? "" : "…") : "")}</div>)}
