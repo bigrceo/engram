@@ -458,3 +458,8 @@ body[data-page="home"] .nav:not(.glass):not(.solid) .brand .knot-px rect, body[d
 body[data-page="home"] .nav:not(.glass):not(.solid) .btn.red { background: #050505; color: #ff7657; }
 body[data-page="home"] .nav:not(.glass):not(.solid) .nav-x { color: #050505; }
 .hero.coral .pulse, .hero.coral .pulse::after { background: #050505; }
+
+/* hero: tighter top, no forced height gap under the nav */
+.hero { padding-top: 104px; }
+.hero-grid { min-height: 0; align-items: center; }
+.core { height: 560px; }
