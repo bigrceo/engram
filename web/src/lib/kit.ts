@@ -35,6 +35,24 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     KNOT.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && ctx.fillRect(x0 + i * cell + 3, y0 + j * cell + 3, cell - 6, cell - 6)));
     return cv;
   }
+  if (kind === "banner-coral" || kind === "avatar-coral") {
+    // flat coral like the video shots: ink type, the knot motif paying another knot
+    const isAv = kind === "avatar-coral";
+    const { cv, ctx } = canvas(isAv ? 800 : 1500, isAv ? 800 : 500);
+    ctx.fillStyle = "#ff7657"; ctx.fillRect(0, 0, cv.width, cv.height);
+    const knotAt = (cx: number, cy: number, cell: number, col: string) => { ctx.fillStyle = col; KNOT.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && ctx.fillRect(cx + (i - 7.5) * cell + 1.5, cy + (j - 3.5) * cell + 1.5, cell - 3, cell - 3))); };
+    if (isAv) { knotAt(400, 400, 42, "#050505"); return cv; }
+    ctx.fillStyle = "#050505";
+    ctx.font = '600 15px "Geist"'; ctx.fillText("MCP  ·  ROBINHOOD CHAIN", 470, 150);
+    ctx.font = D(68); ctx.fillText("The memory layer", 462, 236); ctx.fillText("for AI agents.", 462, 312);
+    // two agents and the thread between them, a bone coin on its way
+    const a = [1185, 330], b = [1400, 330];
+    knotAt(a[0], a[1], 11, "#050505"); knotAt(b[0], b[1], 11, "#050505");
+    for (let i = 0; i <= 22; i++) { const q = i / 22; const x = a[0] + 80 + (b[0] - a[0] - 160) * q, y = a[1] - Math.sin(q * Math.PI) * 60; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8); }
+    ctx.fillStyle = "#f1e9e1"; const q = 0.38; ctx.fillRect(a[0] + 80 + (b[0] - a[0] - 160) * q - 12, a[1] - Math.sin(q * Math.PI) * 60 - 12, 24, 24);
+    ctx.fillStyle = "#050505"; ctx.font = '600 20px "Geist"'; ctx.fillText("engram.", 1300, 440);
+    return cv;
+  }
   if (kind === "banner") {
     const { cv, ctx } = canvas(1500, 500);
     const P = core(ctx, 1300, 255, 180, 11, 1400);

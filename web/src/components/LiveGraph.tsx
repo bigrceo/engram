@@ -6,7 +6,7 @@ import { go } from "../ui";
 type N = { id: string; agent: number | null; name: string; score: number | null; v: number; x?: number; y?: number };
 type L = { source: string | N; target: string | N; v: number; n: number; last: number };
 
-export function LiveGraph({ height = 600, labels = true }: { height?: number; labels?: boolean }) {
+export function LiveGraph({ height = 600, labels = true, coral = false }: { height?: number; labels?: boolean; coral?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<N | null>(null);
   useEffect(() => {
@@ -25,11 +25,11 @@ export function LiveGraph({ height = 600, labels = true }: { height?: number; la
         .nodeId("id")
         .nodeVal((n: N) => size(n))
         .nodeLabel(() => "")
-        .linkColor((l: L) => (now - l.last < 86_400_000 ? "rgba(255,118,87,0.35)" : "rgba(246,241,236,0.08)"))
+        .linkColor((l: L) => (coral ? (now - l.last < 86_400_000 ? "rgba(5,5,5,0.45)" : "rgba(5,5,5,0.14)") : now - l.last < 86_400_000 ? "rgba(255,118,87,0.35)" : "rgba(246,241,236,0.08)"))
         .linkWidth((l: L) => Math.min(2.2, 0.4 + Math.log10(1 + l.v) * 0.45))
         .linkDirectionalParticles((l: L) => (now - l.last < 86_400_000 ? Math.min(4, 1 + Math.floor(Math.log10(1 + l.n))) : 0))
         .linkDirectionalParticleWidth(2.6)
-        .linkDirectionalParticleColor(() => "#ff7657")
+        .linkDirectionalParticleColor(() => (coral ? "#f1e9e1" : "#ff7657"))
         .linkDirectionalParticleSpeed((l: L) => 0.004 + Math.min(0.01, l.n / 4000))
         .d3VelocityDecay(0.28)
         .cooldownTicks(220)
@@ -41,11 +41,11 @@ export function LiveGraph({ height = 600, labels = true }: { height?: number; la
           const r = size(n);
           const sc = n.score ?? 0;
           // pixel squares, snapped: agents coral by score, outside wallets bone
-          ctx.fillStyle = n.agent == null ? "rgba(246,241,236,0.35)" : `rgba(255,${Math.round(200 - sc)},${Math.round(170 - sc * 1.2)},${(0.55 + sc / 220).toFixed(2)})`;
+          ctx.fillStyle = coral ? (n.agent == null ? "rgba(5,5,5,0.3)" : `rgba(5,5,5,${(0.55 + sc / 220).toFixed(2)})`) : n.agent == null ? "rgba(246,241,236,0.35)" : `rgba(255,${Math.round(200 - sc)},${Math.round(170 - sc * 1.2)},${(0.55 + sc / 220).toFixed(2)})`;
           ctx.fillRect(Math.round(n.x! - r), Math.round(n.y! - r), r * 2, r * 2);
           if (labels && n.agent != null && r > 5.2) {
             ctx.font = `600 ${11 / k}px Geist, sans-serif`;
-            ctx.fillStyle = "rgba(246,241,236,0.85)";
+            ctx.fillStyle = coral ? "rgba(5,5,5,0.85)" : "rgba(246,241,236,0.85)";
             ctx.fillText(n.name.slice(0, 18), n.x! + r + 4 / k, n.y! + 4 / k);
           }
         });
@@ -62,7 +62,7 @@ export function LiveGraph({ height = 600, labels = true }: { height?: number; la
       (fg as any)._ro = ro;
     })().catch(() => {});
     return () => { alive = false; if (timer) clearInterval(timer); fg?._ro?.disconnect(); fg?._destructor?.(); el.innerHTML = ""; };
-  }, [height, labels]);
+  }, [height, labels, coral]);
   return (
     <div className="livegraph" style={{ height }}>
       <div ref={box} />

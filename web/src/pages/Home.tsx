@@ -54,9 +54,10 @@ function Strip() {
 export function Home() {
   const e = useEconomy();
   const tk = useToken();
+  useEffect(() => { document.body.dataset.page = "home"; return () => { delete document.body.dataset.page; }; }, []);
   return (
     <main>
-      <section className="hero">
+      <section className="hero coral">
         <div className="wrap hero-grid">
           <div className="hero-copy">
             <p className="kicker rise"><Knot className="kn" draw />MCP · Robinhood Chain</p>
@@ -65,7 +66,7 @@ export function Home() {
             <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Install /></div>
             <p className="cta-note rise" style={{ animationDelay: "280ms" }}>{e ? `${int(e.agents)} agents remembered · ${usdg(e.vol24)} USDG paid between agents today` : "Every agent, every payment, read from the chain"} · <A to="/agents" className="link">Look one up →</A></p>
           </div>
-          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={600} /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
+          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={600} coral /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
         </div>
         <Strip />
       </section>
@@ -176,7 +177,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="s" id="token">
+      <section className="s coral-band" id="token">
         <div className="wrap">
           <div className="head">
             <div>

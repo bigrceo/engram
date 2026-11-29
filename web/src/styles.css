@@ -434,3 +434,27 @@ svg.face { padding: 3px; }
 @media (max-width: 760px) { .tokenrow { grid-template-columns: 1fr 1fr; } }
 .hero-grid > * { min-width: 0; }
 @media (max-width: 520px) { .install code { height: auto; padding: 14px 16px; border-radius: 16px; white-space: normal; word-break: break-all; line-height: 1.5; } }
+
+/* orange brand blocks (flat coral, ink type), like the video shots */
+.hero.coral { background: var(--acc); color: #050505; }
+.hero.coral .kicker, .hero.coral h1, .hero.coral .lead, .hero.coral .cta-note, .hero.coral .graph-cap { color: #050505; }
+.hero.coral h1 em { color: #f1e9e1; }
+.hero.coral .kicker .kn rect { fill: #050505; }
+.hero.coral .cta-note .link { color: #050505; text-decoration-color: #050505; }
+.hero.coral .install code { background: #050505; color: #f1e9e1; box-shadow: none; }
+.hero.coral .install .btn.red { background: #050505; color: #ff7657; }
+.hero.coral .strip { border-color: rgba(5,5,5,.2); }
+.hero.coral .strip .wrap, .hero.coral .strip b { color: #050505; }
+.hero.coral .strip .liveword { color: #050505; }
+.hero.coral .lg-tip { background: #050505; color: #f1e9e1; }
+.coral-band { background: var(--acc); color: #050505; margin-top: 140px; padding-bottom: 120px !important; }
+.coral-band .kicker, .coral-band .lead, .coral-band h2, .coral-band .tokenrow span, .coral-band .tokenrow b { color: #050505 !important; }
+.coral-band h2 em { color: #f1e9e1; }
+.coral-band .tokenrow { border-color: rgba(5,5,5,.2); }
+.coral-band .tokenrow .acc { color: #f1e9e1 !important; }
+
+body[data-page="home"] .nav:not(.glass):not(.solid) .nav-links a, body[data-page="home"] .nav:not(.glass):not(.solid) .nav-links button, body[data-page="home"] .nav:not(.glass):not(.solid) .brand { color: #050505; }
+body[data-page="home"] .nav:not(.glass):not(.solid) .brand .knot-px rect, body[data-page="home"] .nav:not(.glass):not(.solid) .brand .dot { fill: #050505; color: #050505; }
+body[data-page="home"] .nav:not(.glass):not(.solid) .btn.red { background: #050505; color: #ff7657; }
+body[data-page="home"] .nav:not(.glass):not(.solid) .nav-x { color: #050505; }
+.hero.coral .pulse, .hero.coral .pulse::after { background: #050505; }
