@@ -29,6 +29,7 @@ async function rpc(method, params, tries = 40) {
     const j = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }).then((r) => r.json()).catch((e) => ({ error: { message: e.message } }));
     if (!j.error) return j.result;
     if (/exceeds limit|spans|allowed/i.test(j.error.message)) { const e = new Error(j.error.message); e.split = true; throw e; }
+    if (j.error.code === -32602 || /selectors|invalid/i.test(j.error.message)) throw new Error(j.error.message);
     await sleep(Math.min(30_000, 1500 * (i + 1)));
   }
   throw new Error(`${method} failed`);
@@ -90,21 +91,21 @@ const meta = await cached("cards.json", async () => {
 });
 log(`${meta.filter((m) => !m.failed).length} of ${meta.length} agent cards read`);
 
-// ---- USDG payments touching an agent address, last DAYS days (100k-block windows, 1000 addresses per filter)
+// ---- USDG payments touching an agent address, last DAYS days (100k-block windows, 900 addresses per filter: the RPC caps selectors at ~1000)
 const addrs = new Set();
 for (const a of rows.agents) addrs.add(a.owner);
 for (const w of rows.wallets) if (w.wallet) addrs.add(w.wallet);
 const topics = [...addrs].map((a) => "0x" + a.slice(2).padStart(64, "0"));
 const batches = [];
-for (let i = 0; i < topics.length; i += 1000) batches.push(topics.slice(i, i + 1000));
+for (let i = 0; i < topics.length; i += 900) batches.push(topics.slice(i, i + 900));
 const start = Math.max(0, head - Math.round(DAYS * 86400 * bps));
 const windows = [];
 for (let lo = start; lo <= head; lo += 100_000) windows.push([lo, Math.min(head, lo + 99_999)]);
 log(`${addrs.size} agent addresses, ${windows.length} windows × ${batches.length * 2} filters`);
-const transfers = await cached(`usdg-${DAYS}d.json`, async () => {
+const transfers = process.env.SKIP_USDG ? [] : await cached(`usdg-${DAYS}d.json`, async () => {
   let w = 0, done = 0;
   const seen = new Map();
-  await Promise.all(Array.from({ length: 2 }, async () => {
+  await Promise.all(Array.from({ length: 3 }, async () => {
     while (w < windows.length) {
       const [lo, hi] = windows[w++];
       for (const b of batches) for (const dir of ["out", "in"]) {
@@ -112,7 +113,7 @@ const transfers = await cached(`usdg-${DAYS}d.json`, async () => {
         const got = await logsRange({ address: USDG, topics: tp }, lo, hi, 100_000);
         for (const t of decode(got).transfers) { const key = t.tx + ":" + t.li; if (!seen.has(key)) { t.at = atOf(t.block); seen.set(key, t); } }
       }
-      if (++done % 20 === 0) log(`windows ${done}/${windows.length}, ${seen.size} payments`);
+      if (++done % 5 === 0) log(`windows ${done}/${windows.length}, ${seen.size} payments`);
     }
   }));
   return [...seen.values()].sort((a, b) => a.block - b.block || a.li - b.li);
@@ -130,5 +131,5 @@ for (let i = 0; i < transfers.length; i += 6000) {
   await post("/api/admin/ingest", { clock, rows: { transfers: transfers.slice(i, i + 6000) } });
   log(`payments ${Math.min(transfers.length, i + 6000)}/${transfers.length}`);
 }
-await post("/api/admin/ingest", { clock, tail: head - 200, rows: {} });
+if (!process.env.NO_TAIL) await post("/api/admin/ingest", { clock, tail: head - 200, rows: {} });
 log("pushed; the Worker tails from block", head - 200, JSON.stringify((await post("/api/admin/recompute", {})).status));

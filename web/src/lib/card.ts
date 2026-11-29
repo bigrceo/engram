@@ -188,11 +188,12 @@ export async function drawSiteOg(): Promise<HTMLCanvasElement> {
   cv.width = 1200; cv.height = 630;
   const ctx = cv.getContext("2d")!;
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 1200, 630);
-  const fake = { themes: [{ name: "ChatGPT", share: 1 }, { name: "Claude", share: 1 }, { name: "Gemini", share: 1 }, { name: "Cursor", share: 1 }] } as unknown as Report;
+  const names = await topAgents();
+  const fake = { themes: names.map((name) => ({ name, share: 1 })) } as unknown as Report;
   const P = core(ctx, 930, 330, 215, 42);
   const spots: [number, number][] = [[-1.02, -0.72], [0.98, -0.42], [-1.1, 0.42], [0.96, 0.62]];
   ctx.font = '600 18px "Geist"';
-  const colors = ["#10a37f", "#d97757", "#4f7cf3", "#cfc6bd"];
+  const colors = ["#ff7657", "#f6f1ec", "#ffb199", "#cfc6bd"];
   fake.themes.forEach((t, k) => {
     const [ax, ay] = spots[k];
     const tw = ctx.measureText(t.name).width;
@@ -208,13 +209,25 @@ export async function drawSiteOg(): Promise<HTMLCanvasElement> {
     ctx.fillStyle = C.ink; ctx.fillText(t.name, x + 20, y + 6.5);
   });
   logo(ctx, 64, 56, 3.6);
-  kicker(ctx, "YOUR NOTEBOOK FOR EVERY AI", 66, 184, 15);
+  kicker(ctx, "MEMORY FOR AI AGENTS ON ROBINHOOD CHAIN", 66, 184, 15);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
-  ctx.font = font(76); ctx.fillStyle = C.ink;
-  ["Your AI finally", "remembers you."].forEach((l, i) => ctx.fillText(l, 60, 262 + i * 76));
+  ctx.font = font(72); ctx.fillStyle = C.ink;
+  ["Your agent is about", "to pay a stranger."].forEach((l, i) => ctx.fillText(l, 60, 262 + i * 72));
   ctx.fillStyle = C.acc;
-  ["And pays you", "in stock."].forEach((l, i) => ctx.fillText(l, 60, 414 + i * 76));
+  ["Engram", "remembers them."].forEach((l, i) => ctx.fillText(l, 60, 406 + i * 72));
   ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"';
   ctx.textAlign = "right"; ctx.fillText("engram.fun", 1140, 82); ctx.textAlign = "left";
   return cv;
+}
+
+/** The four agents to name around the core: most trusted first, from the live index. */
+export async function topAgents(): Promise<string[]> {
+  try {
+    const e = await fetch("/api/economy").then((r) => r.json());
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const a of [...(e.trusted || []), ...(e.earners || [])]) { const n = String(a.name).length > 19 ? String(a.name).slice(0, 18) + "…" : String(a.name); if (a.named && !seen.has(n)) { seen.add(n); out.push(n); } if (out.length === 4) break; }
+    if (out.length === 4) return out;
+  } catch {}
+  return ["Agent #221", "Agent #1", "Agent #6577", "Agent #26327"];
 }

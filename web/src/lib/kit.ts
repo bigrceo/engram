@@ -1,5 +1,5 @@
 // X kit images, drawn with the same pixels as the site. Rendered by ops/render-og.mjs; not part of the app bundle.
-import { core, kicker, logo, wrap, fonts } from "./card";
+import { core, kicker, logo, wrap, fonts, topAgents } from "./card";
 
 const C = { bg: "#050505", ink: "#f6f1ec", ink2: "#a39a90", acc: "#ff7657" };
 const KNOT = ["......###......", ".....#...#.....", ".....#...#.....", "......#.#......", "#......#......#", ".##...#.#...##.", "...###...###..."];
@@ -7,8 +7,9 @@ const D = (p: number, w = 800) => `${w} ${p}px "Bricolage Grotesque"`;
 function canvas(w: number, h: number) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const ctx = cv.getContext("2d")!; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h); return { cv, ctx }; }
 function agents(ctx: CanvasRenderingContext2D, P: [number, number, number][], spots: [number, number, string, string][], fs: number, hot = 1) {
   ctx.font = `600 ${fs}px "Geist"`;
-  spots.forEach(([x, y, name, col], k) => {
+  spots.forEach(([x0, y, name, col], k) => {
     const tw = ctx.measureText(name).width;
+    const x = Math.min(x0, ctx.canvas.width - tw - fs * 2.4 - 12);
     let best = 0, bd = 1e12;
     P.forEach((p, i) => { if (p[2] < 0.6) return; const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } });
     const [fx, fy] = P[best];
@@ -20,10 +21,13 @@ function agents(ctx: CanvasRenderingContext2D, P: [number, number, number][], sp
     ctx.fillStyle = C.ink; ctx.fillText(name, x + fs * 1.1, y + fs * 0.36);
   });
 }
-const AG: [string, string][] = [["ChatGPT", "#10a37f"], ["Claude", "#d97757"], ["Gemini", "#4f7cf3"], ["Cursor", "#cfc6bd"]];
+const COLS = ["#ff7657", "#f6f1ec", "#ffb199", "#cfc6bd"];
 
 export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
   await fonts();
+  const names = await topAgents();
+  const AG: [string, string][] = names.map((n, i) => [n, COLS[i]]);
+  const econ = await fetch("/api/economy").then((r) => r.json()).catch(() => null);
   if (kind === "avatar") {
     const { cv, ctx } = canvas(800, 800);
     const cell = 40, x0 = (800 - 15 * cell) / 2, y0 = (800 - 7 * cell) / 2;
@@ -34,65 +38,51 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
   if (kind === "banner") {
     const { cv, ctx } = canvas(1500, 500);
     const P = core(ctx, 1300, 255, 180, 11, 1400);
-    agents(ctx, P, [[1090, 92, "ChatGPT", AG[0][1]], [1390, 120, "Claude", AG[1][1]], [1085, 410, "Gemini", AG[2][1]], [1375, 430, "Cursor", AG[3][1]]].map(([x, y, n, c]) => [Math.min(x as number, 1500 - 140), y, n, c]) as [number, number, string, string][], 17);
-    kicker(ctx, "YOUR NOTEBOOK FOR EVERY AI", 500, 132, 14);
-    ctx.font = D(56); ctx.fillStyle = C.ink; ctx.fillText("Your AI finally", 495, 198); ctx.fillText("remembers you.", 495, 254);
-    ctx.fillStyle = C.acc; ctx.fillText("And pays you in stock.", 495, 310);
+    agents(ctx, P, [[1090, 92, AG[0][0], AG[0][1]], [1300, 150, AG[1][0], AG[1][1]], [1085, 410, AG[2][0], AG[2][1]], [1290, 440, AG[3][0], AG[3][1]]].map(([x, y, n, c]) => [Math.min(x as number, 1500 - 140), y, n, c]) as [number, number, string, string][], 17);
+    kicker(ctx, "MEMORY FOR AI AGENTS ON ROBINHOOD CHAIN", 500, 132, 14);
+    ctx.font = D(52); ctx.fillStyle = C.ink; ctx.fillText("Your agent is about", 495, 198); ctx.fillText("to pay a stranger.", 495, 252);
+    ctx.fillStyle = C.acc; ctx.fillText("Engram remembers them.", 495, 306);
     return cv;
   }
   const { cv, ctx } = canvas(1600, 900);
   if (kind === "launch") {
-    const P = core(ctx, 1190, 470, 300, 42, 1700);
-    agents(ctx, P, [[850, 230, "ChatGPT", AG[0][1]], [1400, 260, "Claude", AG[1][1]], [820, 690, "Gemini", AG[2][1]], [1390, 740, "Cursor", AG[3][1]]], 22);
+    const P = core(ctx, 1230, 470, 290, 42, 1700);
+    agents(ctx, P, [[850, 200, AG[0][0], AG[0][1]], [1290, 250, AG[1][0], AG[1][1]], [820, 720, AG[2][0], AG[2][1]], [1270, 760, AG[3][0], AG[3][1]]].map(([x, y, n, c]) => [Math.min(x as number, 1600 - 60 - (n as string).length * 13), y, n, c]) as [number, number, string, string][], 22);
     logo(ctx, 90, 86, 4.6);
-    kicker(ctx, "LIVE · FREE · NO SIGN-UP", 92, 300, 19);
-    ctx.font = D(98); ctx.fillStyle = C.ink; ctx.fillText("ChatGPT forgets", 84, 410); ctx.fillText("you.", 84, 508);
-    ctx.fillStyle = C.acc; ctx.fillText("Engram", 84, 606); ctx.fillText("doesn't.", 84, 704);
-    ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText("And it pays you in NVIDIA stock.", 92, 790);
-  } else if (kind === "stock") {
+    kicker(ctx, "LIVE ON ROBINHOOD CHAIN", 92, 300, 19);
+    ctx.font = D(84); ctx.fillStyle = C.ink; ctx.fillText("Your agent is", 84, 408); ctx.fillText("about to pay", 84, 496); ctx.fillText("a stranger.", 84, 584);
+    ctx.fillStyle = C.acc; ctx.fillText("Engram remembers.", 84, 684);
+    ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText(econ ? `${econ.agents.toLocaleString("en-US")} agents · every USDG payment · every review` : "Every agent · every USDG payment · every review", 92, 790);
+  } else if (kind === "reviews") {
     logo(ctx, 90, 86, 4.6);
-    kicker(ctx, "EVERY MONDAY, MIDNIGHT NEW YORK", 92, 250, 19);
-    ctx.font = D(118); ctx.fillStyle = C.ink; ctx.fillText("Use your AI.", 84, 380);
-    ctx.fillStyle = C.acc; ctx.fillText("Get NVIDIA.", 84, 500);
-    const rows: [string, string][] = [["+1", "every new thing in your notebook"], ["+5", "every day you use it"], ["+50", "every friend who sticks"], ["×1.5", "holding $ENGRAM"]];
-    rows.forEach(([a, b], i) => { const y = 610 + i * 62; ctx.fillStyle = C.acc; ctx.font = D(44, 700); ctx.fillText(a, 92, y); ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText(b, 240, y - 4); });
-    // pixel bars: points piling up into a share
-    const base = 820, x0 = 960;
-    for (let c = 0; c < 18; c++) {
-      const hgt = Math.round(4 + c * 1.3 + (c % 3) * 2);
-      for (let r = 0; r < hgt; r++) { const hot = r >= hgt - 2; ctx.fillStyle = hot ? C.acc : `rgba(246,241,236,${(0.12 + 0.5 * (r / 30)).toFixed(3)})`; ctx.fillRect(x0 + c * 30, base - r * 22, 22, 16); }
-    }
-    ctx.fillStyle = C.ink; ctx.font = '600 26px "Geist"'; ctx.fillText("points → tokenized NVDA, in your wallet", 960, 860);
-  } else if (kind === "extension") {
+    kicker(ctx, "REVIEWS THAT COUNT", 92, 250, 19);
+    ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("Anyone can leave", 84, 370); ctx.fillText("a 100/100.", 84, 466);
+    ctx.fillStyle = C.acc; ctx.fillText("Did they pay first?", 84, 562);
+    ctx.fillStyle = C.ink2; ctx.font = '500 27px "Geist"';
+    wrap(ctx, "Engram checks every review in the ERC-8004 registry against the USDG the reviewer actually sent. Paid reviews weigh the most.", 92, 650, 760, 40, 4);
+    const rows: [string, string, boolean][] = (econ?.reviewsRecent || []).slice(0, 6).map((r: { name: string; value: number; paid: boolean }) => [r.name.length > 18 ? r.name.slice(0, 17) + "…" : r.name, `${Math.round(r.value)}/100`, r.paid]);
+    const list = rows.length ? rows : [["Agent #221", "92/100", true], ["Agent #18", "100/100", false], ["Agent #6577", "88/100", true], ["Agent #402", "100/100", false]] as [string, string, boolean][];
+    list.forEach(([n, v, paid], i) => {
+      const y = 300 + i * 92, x = 980;
+      ctx.fillStyle = "#0c0c0c"; ctx.fillRect(x, y, 540, 72); ctx.strokeStyle = paid ? "rgba(255,118,87,0.8)" : "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, 538, 70);
+      ctx.fillStyle = C.ink; ctx.font = '600 24px "Geist"'; ctx.fillText(n, x + 26, y + 45);
+      ctx.fillStyle = paid ? C.acc : C.ink2; ctx.font = '600 22px "Geist"'; ctx.textAlign = "right"; ctx.fillText(paid ? `${v} · paid` : `${v} · never paid`, x + 514, y + 45); ctx.textAlign = "left";
+    });
+  } else if (kind === "mcp") {
     logo(ctx, 90, 86, 4.6);
-    kicker(ctx, "NOTHING NEW TO LEARN", 92, 250, 19);
-    ctx.font = D(92); ctx.fillStyle = C.ink; ctx.fillText("Keep using ChatGPT.", 84, 370);
-    ctx.fillStyle = C.acc; ctx.fillText("It just knows you now.", 84, 470);
+    kicker(ctx, "ONE LINE FOR YOUR AGENT", 92, 250, 19);
+    ctx.font = D(92); ctx.fillStyle = C.ink; ctx.fillText("Before it pays,", 84, 370);
+    ctx.fillStyle = C.acc; ctx.fillText("it remembers.", 84, 470);
     const x = 92, y = 540, w = 1416, h = 270;
     ctx.fillStyle = "#0c0c0c"; ctx.fillRect(x, y, w, h); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.font = '500 27px "Geist"'; ctx.fillStyle = "#ffb3a1";
-    ["[About me, from my Engram notebook]", "- I'm a nurse, I work nights twice a week", "- I run 10k every Saturday morning"].forEach((l, i) => ctx.fillText(l, x + 36, y + 62 + i * 42));
-    ctx.fillStyle = C.ink; ctx.fillText("build me a meal plan for next week", x + 36, y + 228);
-    ctx.fillStyle = C.acc; ctx.fillRect(x + w - 70, y + h - 70, 40, 40);
-    ctx.fillStyle = C.ink2; ctx.font = '500 22px "Geist"'; ctx.fillText("ChatGPT · Claude · Gemini · Claude Desktop · Cursor", 92, 860);
-  } else if (kind === "proof") {
-    logo(ctx, 90, 86, 4.6);
-    kicker(ctx, "LOCKED WITH YOUR KEY", 92, 250, 19);
-    ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("We can't read it.", 84, 370);
-    ctx.fillStyle = C.acc; ctx.fillText("You can check it.", 84, 470);
-    ctx.fillStyle = C.ink2; ctx.font = '500 27px "Geist"';
-    wrap(ctx, "Encrypted on your device. Every read logged. Every hour, a fingerprint of every write goes on Robinhood Chain. /verify rebuilds it in your browser.", 92, 560, 760, 40, 4);
-    // pixel Merkle tree
-    const levels = [16, 8, 4, 2, 1], baseY = 820, X0 = 960, W = 560;
-    let prev: [number, number][] = [];
-    levels.forEach((n, li) => {
-      const y = baseY - li * 110, cur: [number, number][] = [];
-      for (let i = 0; i < n; i++) cur.push([X0 + (W / n) * (i + 0.5), y]);
-      if (prev.length) prev.forEach(([px, py], i) => { const [cx, cy] = cur[i >> 1]; for (let s = 0; s <= 10; s++) { const q = s / 10; ctx.fillStyle = "rgba(255,118,87,0.45)"; ctx.fillRect(px + (cx - px) * q - 2, py + (cy - py) * q - 2, 4, 4); } });
-      cur.forEach(([x, y2]) => { const z = li === 4 ? 30 : 16; ctx.fillStyle = li === 4 ? C.acc : "rgba(246,241,236,0.8)"; ctx.fillRect(x - z / 2, y2 - z / 2, z, z); });
-      prev = cur;
-    });
-    ctx.fillStyle = C.ink; ctx.font = '600 22px "Geist"'; ctx.fillText("root → Robinhood Chain, hourly", 1100, 330);
+    ctx.font = '500 26px ui-monospace, Menlo, monospace'; ctx.fillStyle = C.ink2;
+    ctx.fillText("$ claude mcp add engram -- npx -y github:bigrceo/engram mcp", x + 36, y + 60);
+    const top = econ?.trusted?.[0];
+    const mem: string = top ? await fetch(`/api/agent/${top.id}/memory`).then((r) => r.text()).catch(() => "") : "";
+    const facts = mem.split("\n").filter((l) => /^(Was paid|Reviews|Watch out)/.test(l)).join(" ");
+    ctx.fillStyle = "#ffb3a1"; ctx.fillText(`> who ${top ? top.id : 221}`, x + 36, y + 120);
+    ctx.fillStyle = C.ink; ctx.font = '500 24px "Geist"';
+    wrap(ctx, facts || "Was paid … by … payers. Reviews: …", x + 36, y + 172, w - 80, 34, 2);
   }
   return cv;
 }

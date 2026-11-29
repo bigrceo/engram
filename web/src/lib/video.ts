@@ -1,7 +1,6 @@
 // "How it works" video, 1080×1080, drawn frame by frame (deterministic in t) and encoded to H.264 by ops/encode.swift.
-// Hook on frame 1, no fade-in: "ChatGPT forgets you. Engram doesn't."
-import { drawOg, fonts, kicker, logo } from "./card";
-import { SAMPLE } from "./analyze";
+// Hook on frame 1, no fade-in: "Your agent is about to pay a stranger." Real agents and payments from /api/economy.
+import { fonts, kicker, logo } from "./card";
 
 const C = { bg: "#050505", ink: "#f6f1ec", ink2: "#a39a90", acc: "#ff7657" };
 const W = 1080, H = 1080, N = 1300;
@@ -49,68 +48,77 @@ function step(ctx: CanvasRenderingContext2D, n: string, text: string, y: number,
   ctx.fillStyle = C.ink; ctx.font = D(64); ctx.fillText(text, 140, y);
   ctx.globalAlpha = 1;
 }
-let card: HTMLCanvasElement | null = null;
-export async function prepare() { await fonts(); card = await drawOg(SAMPLE); }
+type Pay = { from: string; to: string; amount: number };
+type Rev = { name: string; value: number; paid: boolean };
+let data: { agents: number; pays: Pay[]; revs: Rev[]; who: string; mem: string[] } = { agents: 0, pays: [], revs: [], who: "221", mem: [] };
+export async function prepare() {
+  await fonts();
+  try {
+    const e = await fetch("/api/economy").then((r) => r.json());
+    const top = e.trusted?.[0];
+    const mem = top ? (await fetch(`/api/agent/${top.id}/memory`).then((r) => r.text())).split("\n").filter((l) => /^(Was paid|Reviews|Top payers|Watch out|Low review)/.test(l)).slice(0, 4) : [];
+    data = {
+      agents: e.agents,
+      pays: (e.recent || []).slice(0, 7).map((p: { from: { name: string }; to: { name: string }; amount: number }) => ({ from: p.from.name.slice(0, 16), to: p.to.name.slice(0, 16), amount: p.amount })),
+      revs: (e.reviewsRecent || []).slice(0, 5).map((r: Rev) => ({ name: r.name.slice(0, 18), value: r.value, paid: r.paid })),
+      who: top ? String(top.id) : "221", mem,
+    };
+  } catch {}
+}
 export const DURATION = 16.5;
+const usd = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toFixed(3));
 
 export function frame(ctx: CanvasRenderingContext2D, t: number) {
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   logo(ctx, 80, 74, 4.4);
   ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("engram.fun", 1000, 104); ctx.textAlign = "left";
-  if (t < 3.6) {
+  if (t < 3.2) {
     // hook: readable on frame 1
-    kicker(ctx, "YOUR AI, FINALLY REMEMBERS YOU", 84, 236, 20);
-    ctx.font = D(112); ctx.fillStyle = C.ink; ctx.fillText("ChatGPT", 74, 360); ctx.fillText("forgets you.", 74, 470);
-    ctx.fillStyle = C.acc; ctx.fillText("Engram", 74, 580); ctx.fillText("doesn't.", 74, 690);
-    sphere(ctx, 860, 860, 260, t);
-  } else if (t < 7.6) {
-    const k = ease((t - 3.6) / 0.6);
-    step(ctx, "1", "Drop your ChatGPT export", 250, k);
-    ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("read in your browser · you get your card", 142, 304); ctx.globalAlpha = 1;
-    if (card) { const y = 380 + (1 - ease((t - 3.9) / 0.8)) * 120; ctx.globalAlpha = ease((t - 3.9) / 0.5); ctx.drawImage(card, 80, y, 920, 920 * 630 / 1200); ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2; ctx.strokeRect(80, y, 920, 920 * 630 / 1200); ctx.globalAlpha = 1; }
-  } else if (t < 11.6) {
-    const k = ease((t - 7.6) / 0.6);
-    step(ctx, "2", "Every AI reads your notebook", 250, k);
-    ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("locked with your key · every read logged", 142, 304); ctx.globalAlpha = 1;
-    const cx = 540, cy = 680, R = 250;
-    const S = sphere(ctx, cx, cy, R, t);
-    const ag: [string, string, number, number][] = [["ChatGPT", "#10a37f", 110, 430], ["Claude", "#d97757", 820, 470], ["Gemini", "#4f7cf3", 100, 930], ["Cursor", "#cfc6bd", 840, 960]];
-    ctx.font = '600 28px "Geist"';
-    ag.forEach(([name, col, x, y], i) => {
-      const lt = (t - 7.9 - i * 0.55) % 2.2;
-      let best = 0, bd = 1e12;
-      S.forEach((p, j) => { if (p[2] < 0.65) return; const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = j; } });
-      const [fx, fy] = S[best];
-      if (lt > 0 && t > 7.9 + i * 0.55) {
-        const e = ease(lt / 0.9);
-        for (let s = 0; s <= e; s += 0.05) { ctx.fillStyle = `rgba(255,118,87,${(0.2 + 0.6 * s).toFixed(3)})`; ctx.fillRect(Math.round(fx + (x - fx) * s) - 3, Math.round(fy + (y - fy) * s) - 3, 6, 6); }
-      }
-      const busy = lt > 0.8 && lt < 1.6 && t > 7.9 + i * 0.55;
-      const tw = ctx.measureText(name).width;
-      ctx.fillStyle = busy ? "rgba(255,118,87,0.18)" : "rgba(5,5,5,0.95)"; ctx.fillRect(x - 16, y - 30, tw + 66, 60);
-      ctx.strokeStyle = busy ? C.acc : "rgba(255,255,255,0.2)"; ctx.lineWidth = 2; ctx.strokeRect(x - 15, y - 29, tw + 64, 58);
-      ctx.fillStyle = col; ctx.fillRect(x + 2, y - 8, 16, 16);
-      ctx.fillStyle = C.ink; ctx.fillText(name, x + 32, y + 10);
+    sphere(ctx, 760, 760, 260, t, 0.8);
+    kicker(ctx, "AI AGENTS ON ROBINHOOD CHAIN", 82, 250, 20);
+    ctx.font = D(104); ctx.fillStyle = C.ink; ctx.fillText("Your agent is", 74, 370); ctx.fillText("about to pay", 74, 476); ctx.fillText("a stranger.", 74, 582);
+  } else if (t < 7.2) {
+    const k = ease((t - 3.2) / 0.5);
+    step(ctx, "1", `${data.agents ? data.agents.toLocaleString("en-US") : "26,000+"} agents`, 250, k);
+    ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("pay each other in USDG, all day, on chain", 142, 304); ctx.globalAlpha = 1;
+    const rows = data.pays.length ? data.pays : [{ from: "Agent #1", to: "Agent #221", amount: 0.25 }];
+    rows.forEach((p, i) => {
+      const a = ease((t - 3.6 - i * 0.35) / 0.4); if (a <= 0) return;
+      const y = 400 + i * 88; ctx.globalAlpha = a;
+      ctx.fillStyle = "#0c0c0c"; ctx.fillRect(80, y, 920, 68); ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 2; ctx.strokeRect(81, y + 1, 918, 66);
+      ctx.fillStyle = C.ink; ctx.font = '600 28px "Geist"'; ctx.fillText(p.from, 108, y + 44);
+      ctx.fillStyle = C.acc; ctx.fillText("→", 108 + ctx.measureText(p.from).width + 16, y + 44);
+      ctx.fillStyle = C.ink; ctx.fillText(p.to, 108 + ctx.measureText(p.from).width + 58, y + 44);
+      ctx.fillStyle = C.acc; ctx.textAlign = "right"; ctx.fillText(`${usd(p.amount)} USDG`, 976, y + 44); ctx.textAlign = "left";
+      ctx.globalAlpha = 1;
     });
-  } else if (t < 14.8) {
-    const k = ease((t - 11.6) / 0.6);
-    step(ctx, "3", "Every Monday: free NVIDIA", 250, k);
-    ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("points become tokenized NVDA in your wallet", 142, 304); ctx.globalAlpha = 1;
-    const grow = ease((t - 11.8) / 2.2);
-    for (let c = 0; c < 16; c++) {
-      const hgt = Math.round((4 + c * 1.1 + (c % 3) * 1.5) * grow);
-      for (let r = 0; r < hgt; r++) { const top = r >= hgt - 2; ctx.fillStyle = top ? C.acc : `rgba(246,241,236,${(0.12 + 0.5 * (r / 32)).toFixed(3)})`; ctx.fillRect(84 + c * 58, 1000 - r * 20, 46, 14); }
-    }
-    const rows: [string, string][] = [["+1", "new memory"], ["+5", "active day"], ["+50", "friend"]];
-    rows.forEach(([a, b], i) => { ctx.globalAlpha = ease((t - 12 - i * 0.25) / 0.4); ctx.fillStyle = C.acc; ctx.font = D(46); ctx.fillText(a, 84 + i * 320, 400); ctx.fillStyle = C.ink; ctx.font = '600 28px "Geist"'; ctx.fillText(b, 84 + i * 320, 444); ctx.globalAlpha = 1; });
-  } else {
-    const k = ease((t - 14.8) / 0.4);
+  } else if (t < 11.2) {
+    const k = ease((t - 7.2) / 0.5);
+    step(ctx, "2", "Engram remembers each one", 250, k);
+    ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("who paid it · who it pays · did the reviewer pay?", 142, 304); ctx.globalAlpha = 1;
+    sphere(ctx, 860, 860, 150, t, 1);
+    const rows = data.revs.length ? data.revs : [{ name: "Agent #221", value: 92, paid: true }, { name: "Agent #18", value: 100, paid: false }];
+    rows.forEach((r, i) => {
+      const a = ease((t - 7.6 - i * 0.4) / 0.4); if (a <= 0) return;
+      const y = 400 + i * 92; ctx.globalAlpha = a;
+      ctx.fillStyle = "#0c0c0c"; ctx.fillRect(80, y, 700, 72); ctx.strokeStyle = r.paid ? "rgba(255,118,87,0.85)" : "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(81, y + 1, 698, 70);
+      ctx.fillStyle = C.ink; ctx.font = '600 28px "Geist"'; ctx.fillText(r.name, 108, y + 46);
+      ctx.fillStyle = r.paid ? C.acc : C.ink2; ctx.textAlign = "right"; ctx.fillText(`${Math.round(r.value)}/100 · ${r.paid ? "paid" : "never paid"}`, 756, y + 46); ctx.textAlign = "left";
+      ctx.globalAlpha = 1;
+    });
+  } else if (t < 14.2) {
+    const k = ease((t - 11.2) / 0.5);
+    step(ctx, "3", "Your agent asks first", 250, k);
     ctx.globalAlpha = k;
-    kicker(ctx, "FREE · NO SIGN-UP · 30 SECONDS", 84, 330, 20);
-    ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("What does", 74, 450); ctx.fillText("ChatGPT know", 74, 550);
-    ctx.fillStyle = C.acc; ctx.fillText("about you?", 74, 650);
-    ctx.fillStyle = C.ink; ctx.font = '600 40px "Geist"'; ctx.fillText("engram.fun", 84, 760);
+    ctx.fillStyle = "#0c0c0c"; ctx.fillRect(80, 330, 920, 560); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(81, 331, 918, 558);
+    ctx.font = '500 25px ui-monospace, Menlo, monospace'; ctx.fillStyle = "#ffb3a1"; ctx.fillText(`> who ${data.who}`, 112, 390);
+    ctx.font = '500 24px "Geist"'; ctx.fillStyle = C.ink;
+    let y = 446;
+    for (const line of data.mem) { const words = line.split(" "); let cur = ""; for (const w of words) { const nx = cur ? cur + " " + w : w; if (ctx.measureText(nx).width > 840) { ctx.fillText(cur, 112, y); y += 36; cur = w; } else cur = nx; } if (cur) { ctx.fillText(cur, 112, y); y += 48; } if (y > 860) break; }
     ctx.globalAlpha = 1;
-    sphere(ctx, 900, 920, 220, t, k);
+  } else {
+    sphere(ctx, 540, 820, 200, t, 1);
+    ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("Look up", 74, 380); ctx.fillText("any agent.", 74, 480);
+    ctx.fillStyle = C.acc; ctx.font = D(72); ctx.fillText("engram.fun", 74, 590);
   }
 }

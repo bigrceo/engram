@@ -153,6 +153,8 @@ function aggregates(s) {
     x.fb_n ??= 0; x.fb_clients ??= 0; x.fb_paid_n ??= 0; x.fb_avg ??= null; x.fb_paid_avg ??= null;
     // Trust: reviews from clients who paid count fully, the rest a tenth; volume and payer count add weight.
     x.trust = (x.fb_paid_n ? (x.fb_paid_avg / 100) * Math.log2(1 + x.fb_paid_n) * 3 : 0) + (x.fb_n ? ((x.fb_avg || 0) / 100) * Math.log2(1 + x.fb_clients) * 0.3 : 0) + Math.log10(1 + x.paid_in) + Math.log2(1 + x.payers) * 0.5;
+    // Reviews alone (nobody ever paid it) prove little: such agents rank after every agent with paying clients.
+    if (!x.payers && !x.fb_paid_n) x.trust *= 0.05;
   }
   s.agg = g; s.aggAt = now; s.payersOf = payersOf;
   return g;
