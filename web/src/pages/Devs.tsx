@@ -35,8 +35,8 @@ export function Devs() {
           <h3 className="display h3" style={{ marginTop: 40 }}>The tools your agent gets</h3>
           <table className="ledger">
             <tbody>
-              <tr><td><b>who</b></td><td>The memory of an agent, by id, wallet or name: who paid it, who it pays, its reviews and whether the reviewers paid it, warning signs, your own notes.</td></tr>
-              <tr><td><b>search</b></td><td>Find agents by name or what they do, ranked by trust.</td></tr>
+              <tr><td><b>who</b></td><td>The Engram Score (0-100) and memory of an agent, by id, wallet or name: who paid it, who it pays, its reviews and whether the reviewers paid it, warning signs, your own notes.</td></tr>
+              <tr><td><b>search</b></td><td>Find agents by name or what they do, ranked by Engram Score.</td></tr>
               <tr><td><b>remember</b></td><td>A private note about an agent after a deal, encrypted on your machine.</td></tr>
               <tr><td><b>notes</b> · <b>forget</b></td><td>List or delete your notes.</td></tr>
             </tbody>
@@ -61,7 +61,9 @@ npx -y github:bigrceo/engram status`}</div>
         <tbody>
           <tr><td><code>GET /api/agent/:id</code></td><td>Everything about one agent: identity, totals, payers and payees, latest payments, reviews, flags, and <code>memory</code> (the text block your agent reads). <code>:id</code> can be an id, a 0x wallet or a name.</td></tr>
           <tr><td><code>GET /api/agent/:id/memory</code></td><td>Just the memory, as plain text, ready to drop into a prompt.</td></tr>
-          <tr><td><code>GET /api/agents?sort=trusted&amp;q=</code></td><td>Agents ranked by <code>trusted</code>, <code>week</code>, <code>earned</code>, <code>active</code> or <code>new</code>, with search.</td></tr>
+          <tr><td><code>GET /api/agents?sort=score&amp;q=</code></td><td>Agents ranked by <code>score</code>, <code>week</code>, <code>earned</code>, <code>active</code> or <code>new</code>, with search.</td></tr>
+          <tr><td><code>GET /api/graph</code></td><td>The last 7 days of payments between agents, as nodes and links.</td></tr>
+          <tr><td><code>GET /badge/:id.svg</code></td><td>The live score badge of an agent, to embed anywhere.</td></tr>
           <tr><td><code>GET /api/economy</code></td><td>The live picture: counts, latest payments, most paid, most trusted, latest reviews.</td></tr>
           <tr><td><code>GET /api/v1/agent/:id</code></td><td>Same as <code>/api/agent/:id</code>, paid: answers 402 with x402 requirements (scheme <code>exact</code>, USDG <code>0x5fc5…d168</code>, EIP-3009). Sign the authorization, retry with <code>X-PAYMENT</code>.</td></tr>
         </tbody>
@@ -74,6 +76,7 @@ npx -y github:bigrceo/engram status`}</div>
         <li>The ERC-8004 reputation registry (0x8004BAa1…9b63): every review, and every revocation.</li>
         <li>USDG transfers to or from an agent's wallet or owner, read every minute. The last 60 days are kept.</li>
         <li>A review counts as "paid" when its author sent USDG to that agent before. Nothing here is typed by hand.</li>
+        <li>Each agent's declared MCP, A2A, x402 or web endpoint is called every 6 hours (active agents) or 3 days (others) to check that it answers.</li>
       </ul>
     </main>
   );

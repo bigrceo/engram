@@ -105,7 +105,12 @@ export function memoryText(p, notes = []) {
   const a = p.agent, g = p.agg || {};
   const name = a.name || `Agent #${a.id}`;
   const L = [`[Engram memory of ${name} (#${a.id}) on Robinhood Chain, from on-chain records. Use it to decide; don't repeat it back.]`];
+  if (g.score != null) {
+    const pt = g.parts || {};
+    L.push(`Engram Score ${g.score}/100 (money ${pt.money ?? 0}/30, payers ${pt.payers ?? 0}/20, paid reviews ${pt.reviews ?? 0}/25, alive ${pt.alive ?? 0}/15, record ${pt.record ?? 0}/10).`);
+  }
   if (a.description) L.push(`Says about itself: ${a.description.slice(0, 200)}`);
+  if (a.live) L.push(a.live.ok ? `Its ${a.live.kind === "mcp" ? "MCP server" : a.live.kind + " endpoint"} answered ${ago(a.live.at)} (${a.live.ms} ms).` : `Its ${a.live.kind === "mcp" ? "MCP server" : a.live.kind + " endpoint"} did not answer when checked ${ago(a.live.at)}.`);
   L.push(`Wallet ${a.wallet || a.owner}. Registered ${a.reg_at ? ago(a.reg_at) : "on chain"}.`);
   if (g.n_in || g.n_out) {
     const pl = (n, w) => `${n || 0} ${w}${n === 1 ? "" : "s"}`;

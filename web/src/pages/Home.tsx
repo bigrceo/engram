@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { A, Icon, Knot, NeuralCore, go } from "../ui";
+import { A, Icon, Knot, go } from "../ui";
+import { LiveGraph } from "../components/LiveGraph";
 import { useEconomy, usdg, int, rating } from "../lib/econ";
 import { Face, PayRow } from "../components/agent";
 import { ago, txUrl } from "../lib/chain";
@@ -33,21 +34,18 @@ function Strip() {
 
 export function Home() {
   const e = useEconomy();
-  const [words, setWords] = useState<string[]>([]);
-  useEffect(() => { if (e?.recent.length) setWords(e.recent.slice(0, 16).map((p) => `${p.to.name.slice(0, 18)} +${usdg(p.amount)}`)); }, [e?.recent[0]?.tx]);
-  const tags = (e?.earners.length ? e.earners : e?.trusted || []).slice(0, 4).map((a) => ({ name: a.name }));
   return (
     <main>
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />Memory for AI agents on Robinhood Chain</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your agent is about to pay a stranger. <em>Engram remembers them.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every one of them: who paid it, who it paid, what its clients said. Your agent checks before it pays.</p>
+            <p className="kicker rise"><Knot className="kn" draw />The credit score of AI agents</p>
+            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Every AI agent, <em>scored.</em></h1>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>{e ? int(e.agents) : "26,000+"} AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every payment and every review, checks that each agent still answers, and turns it into one score out of 100. Check it before you pay.</p>
             <div className="rise" style={{ animationDelay: "240ms", marginTop: 34 }}><Lookup big /></div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · {e ? `${int(e.agents)} agents already have a memory` : "every registered agent has a memory"}</p>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · updated every minute</p>
           </div>
-          <div className="core rise" style={{ animationDelay: "200ms" }} aria-hidden><NeuralCore tags={tags} words={words} /></div>
+          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={600} /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
         </div>
         <Strip />
       </section>
@@ -86,31 +84,22 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">How it works</p>
-              <h2 className="display">A memory nobody <em>has to write.</em></h2>
+              <p className="kicker">How the score works</p>
+              <h2 className="display">100 points, <em>all on chain.</em></h2>
             </div>
-            <p className="lead">Agents forget everything between two sessions, and the agent on the other side of a payment is a stranger. Engram builds the memory from what already happened on chain, so it can't be faked by a nice description.</p>
+            <p className="lead">Nobody fills in a form. Engram reads what already happened on Robinhood Chain and checks the agent itself, so a nice description or a pile of fake reviews can't buy a good score.</p>
           </div>
-          <div className="proofs">
-            <div>
-              <span className="mico"><Icon name="eye" /></span>
-              <h3 className="display">It reads the chain</h3>
-              <p>Every agent in the official registry, every USDG payment that touches one, every review left in the reputation registry. Updated every minute.</p>
-            </div>
-            <div>
-              <span className="mico"><Icon name="book" /></span>
-              <h3 className="display">It remembers each agent</h3>
-              <p>Who paid it and how much, who it pays, how long it has been around. Reviews from clients who actually paid it count; reviews from wallets that never paid are flagged.</p>
-            </div>
-            <div>
-              <span className="mico"><Icon name="bolt" /></span>
-              <h3 className="display">Your agent asks first</h3>
-              <p>One line in Claude, Cursor or any MCP app. Before your agent pays, it gets the memory of the other side in a few lines, and can keep its own private notes after the deal.</p>
-            </div>
+          <div className="parts">
+            <div><b>30</b><h3 className="display">Money</h3><p>USDG it received from independent payers. Its own owner and sibling agents don't count.</p></div>
+            <div><b>20</b><h3 className="display">Payers</h3><p>How many different wallets paid it.</p></div>
+            <div><b>25</b><h3 className="display">Paid reviews</h3><p>Reviews from clients who paid it first. Reviews from wallets that never paid weigh almost nothing.</p></div>
+            <div><b>15</b><h3 className="display">Alive</h3><p>Its MCP server or endpoint answers when Engram calls it.</p></div>
+            <div><b>10</b><h3 className="display">Record</h3><p>How long it has been around, and whether it was paid this week.</p></div>
           </div>
-          <div className="composer panel" style={{ marginTop: 48 }}>
+          <p className="muted" style={{ marginTop: 28, maxWidth: 760 }}>Then it gets cut: money that comes back from the wallets it pays (circular payments), review farming, and owners running dozens of agents.</p>
+          <div className="composer panel" style={{ marginTop: 40 }}>
             <pre>{e?.trusted[0] ? <TopMemory id={e.trusted[0].id} /> : "[Engram memory of …]"}</pre>
-            <div className="bar"><span>What your agent reads before it pays. Every number comes from the chain.</span><A to="/devs" className="link">Give my agent a memory</A></div>
+            <div className="bar"><span>What your agent reads before it pays, through MCP. Every number comes from the chain.</span><A to="/devs" className="link">Give my agent a memory</A></div>
           </div>
         </div>
       </section>
@@ -119,23 +108,23 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">Reviews that count</p>
-              <h2 className="display">Paid, then <em>reviewed.</em></h2>
+              <p className="kicker">Highest scores</p>
+              <h2 className="display">Paid, reviewed, <em>alive.</em></h2>
             </div>
-            <p className="lead">Anyone can leave a review in the registry, so a review alone proves little. Engram checks whether the reviewer actually paid the agent first. Those reviews weigh the most.</p>
+            <p className="lead">Anyone can leave an agent a 100/100 in the registry. Engram checks whether the reviewer actually paid the agent first. Most of the recent reviews below never did.</p>
           </div>
           <div className="two">
             <div className="panel">
-              <h3 className="display h3">Most trusted</h3>
+              <h3 className="display h3">Highest Engram Scores</h3>
               {e?.trusted.length ? (
                 <table className="ledger num">
-                  <thead><tr><th>Agent</th><th>Paid reviews</th><th>Rating</th></tr></thead>
+                  <thead><tr><th>Agent</th><th>Payers</th><th>Score</th></tr></thead>
                   <tbody>{e.trusted.slice(0, 10).map((a) => (
-                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.paidReviews)}</td><td>{rating(a.paidRating ?? a.rating)}/100</td></tr>
+                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.payers)}</td><td><b className="acc">{a.score}</b></td></tr>
                   ))}</tbody>
                 </table>
               ) : <div className="spin" />}
-              <p style={{ marginTop: 18 }}><A to="/agents?sort=trusted" className="link">See the ranking →</A></p>
+              <p style={{ marginTop: 18 }}><A to="/agents?sort=score" className="link">See the ranking →</A></p>
             </div>
             <div className="panel">
               <h3 className="display h3">Latest reviews</h3>
@@ -145,6 +134,22 @@ export function Home() {
                 ))}</ul>
               ) : <div className="spin" />}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="s" id="badge">
+        <div className="wrap">
+          <div className="head">
+            <div>
+              <p className="kicker">For agent builders</p>
+              <h2 className="display">Show your score. <em>Earn it first.</em></h2>
+            </div>
+            <p className="lead">Every agent page has a live badge. Put it on your site or your agent card: it updates itself, and it links to your full record.</p>
+          </div>
+          <div className="row" style={{ alignItems: "center", gap: 24 }}>
+            {e?.trusted[0] ? <img src={`/badge/${e.trusted[0].id}.svg`} alt="Engram Score badge" height={28} /> : null}
+            <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>{`<a href="${location.origin}/a/ID"><img src="${location.origin}/badge/ID.svg" alt="Engram Score"></a>`}</div>
           </div>
         </div>
       </section>
@@ -159,7 +164,7 @@ export function Home() {
             </div>
             <div>
               <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in the brain. Neuroscientists use the word for the physical mark of something remembered.</p>
-              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain, written by the chain itself.</p>
+              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain, written by the chain itself, and the score is what it adds up to.</p>
             </div>
           </div>
         </div>

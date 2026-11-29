@@ -8,7 +8,7 @@ import { IDENTITY, REPUTATION, USDG, decode, fetchCard, memoryText, short } from
 const TAIL_RPC = "https://robinhood.drpc.org";
 const HEAD_RPCS = ["https://robinhood.drpc.org", "https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com"];
 const SPAN = 100;
-const MAX_WINDOWS = 36;
+const MAX_WINDOWS = 30;
 const DAY = 86_400_000;
 const KEEP_DAYS = 60;
 const CHUNK = 500;
@@ -134,9 +134,17 @@ function aggregates(s) {
   const now = Date.now(), wk = now - 7 * DAY;
   const g = new Map();
   const payersOf = new Map();
-  const row = (id) => { let x = g.get(id); if (!x) { x = { paid_in: 0, paid_out: 0, n_in: 0, n_out: 0, payers: new Set(), payees: new Set(), in7: 0, first_at: null, last_at: null }; g.set(id, x); } return x; };
+  const ownerOf = (addr, agentId) => (agentId != null ? s.agents.get(agentId)?.owner || addr : addr);
+  const row = (id) => { let x = g.get(id); if (!x) { x = { paid_in: 0, paid_out: 0, n_in: 0, n_out: 0, payers: new Set(), payees: new Set(), in7: 0, first_at: null, last_at: null, indep_in: 0, indep: new Set(), from: new Map() }; g.set(id, x); } return x; };
   for (const p of s.pays) {
-    if (p.da != null) { const x = row(p.da); x.paid_in += p.v; x.n_in++; x.payers.add(p.s); if (p.at > wk) x.in7 += p.v; x.first_at ??= p.at; x.last_at = p.at; let ps = payersOf.get(p.da); if (!ps) payersOf.set(p.da, (ps = new Set())); ps.add(p.s); }
+    if (p.da != null) {
+      const x = row(p.da), me = s.agents.get(p.da);
+      x.paid_in += p.v; x.n_in++; x.payers.add(p.s); if (p.at > wk) x.in7 += p.v; x.first_at ??= p.at; x.last_at = p.at;
+      x.from.set(p.s, (x.from.get(p.s) || 0) + p.v);
+      // independent payer: not this agent's own owner, wallet or a sibling agent of the same owner
+      if (ownerOf(p.s, p.sa) !== me?.owner && p.s !== me?.wallet && p.s !== me?.owner) { x.indep_in += p.v; x.indep.add(p.s); }
+      let ps = payersOf.get(p.da); if (!ps) payersOf.set(p.da, (ps = new Set())); ps.add(p.s);
+    }
     if (p.sa != null) { const x = row(p.sa); x.paid_out += p.v; x.n_out++; x.payees.add(p.d); x.first_at ??= p.at; x.last_at = p.at; }
   }
   for (const [id, list] of s.fb) {
@@ -148,16 +156,116 @@ function aggregates(s) {
     x.fb_avg = live.length ? live.reduce((a, r) => a + r.v, 0) / live.length : null;
     x.fb_paid_n = paid.length; x.fb_paid_avg = paid.length ? paid.reduce((a, r) => a + r.v, 0) / paid.length : null;
   }
-  for (const [, x] of g) {
+  const owned = new Map();
+  for (const a of s.agents.values()) owned.set(a.owner, (owned.get(a.owner) || 0) + 1);
+  for (const [id, x] of g) {
+    const a = s.agents.get(id);
+    // circular money: share of what it received that came from addresses it also paid
+    let circ = 0;
+    for (const [addr, v] of x.from) if (x.payees.has(addr)) circ += v;
+    x.circular = x.paid_in ? circ / x.paid_in : 0;
+    x.indep_payers = x.indep.size;
     x.payers = x.payers.size; x.payees = x.payees.size;
+    delete x.from; delete x.indep;
     x.fb_n ??= 0; x.fb_clients ??= 0; x.fb_paid_n ??= 0; x.fb_avg ??= null; x.fb_paid_avg ??= null;
-    // Trust: reviews from clients who paid count fully, the rest a tenth; volume and payer count add weight.
-    x.trust = (x.fb_paid_n ? (x.fb_paid_avg / 100) * Math.log2(1 + x.fb_paid_n) * 3 : 0) + (x.fb_n ? ((x.fb_avg || 0) / 100) * Math.log2(1 + x.fb_clients) * 0.3 : 0) + Math.log10(1 + x.paid_in) + Math.log2(1 + x.payers) * 0.5;
-    // Reviews alone (nobody ever paid it) prove little: such agents rank after every agent with paying clients.
-    if (!x.payers && !x.fb_paid_n) x.trust *= 0.05;
+    x.parts = scoreParts(x, a, owned.get(a?.owner) || 0, now);
+    x.score = x.parts.total;
+    x.trust = x.score + Math.log10(1 + x.paid_in) / 10;
   }
   s.agg = g; s.aggAt = now; s.payersOf = payersOf;
   return g;
+}
+
+/**
+ * The Engram Score, 0-100. Every point comes from the chain or from a live check, and the parts are public:
+ *   money 30   USDG received from independent payers (not its own owner, wallet or sibling agents), log scale
+ *   payers 20  how many independent wallets paid it
+ *   reviews 25 reviews from clients who paid it first (full weight); other reviews count for 5 at most
+ *   alive 15   its declared MCP / A2A / x402 / web endpoint answered (24 h: 15, ever: 7)
+ *   record 10  age and a payment in the last 7 days
+ * then cut for circular money (paid by the same wallets it pays), review farming and agent farms.
+ */
+export function scoreParts(x, a, ownerAgents, now = Date.now()) {
+  const money = Math.min(30, 7.5 * Math.log10(1 + (x.indep_in || 0)));
+  const payers = Math.min(20, 6 * Math.log2(1 + (x.indep_payers || 0)));
+  const paidRev = x.fb_paid_n ? ((Math.max(0, x.fb_paid_avg) || 0) / 100) * Math.min(25, 8 * Math.log2(1 + x.fb_paid_n)) : 0;
+  const freeRev = x.fb_n ? ((Math.max(0, x.fb_avg) || 0) / 100) * Math.min(5, 1.5 * Math.log2(1 + (x.fb_clients || 0))) : 0;
+  const reviews = Math.min(25, paidRev + freeRev);
+  const lv = a?.lv;
+  const alive = lv?.ok && now - lv.at < DAY ? 15 : lv?.okAt ? 7 : 0;
+  const ageDays = a?.ra ? (now - a.ra) / DAY : 0;
+  const record = Math.min(5, ageDays / 6) + (x.last_at && now - x.last_at < 7 * DAY ? 5 : 0);
+  let total = money + payers + reviews + alive + record;
+  const cuts = [];
+  if (x.circular > 0.2) { total *= 1 - 0.6 * x.circular; cuts.push(`${Math.round(x.circular * 100)}% of its income comes from wallets it pays back`); }
+  if (x.fb_n >= 10 && (x.fb_paid_n || 0) / x.fb_n < 0.1) { total -= 10; cuts.push("review farming: most reviewers never paid it"); }
+  if (ownerAgents > 20) { total -= 5; cuts.push(`its owner runs ${ownerAgents} agents`); }
+  const r = (n) => Math.round(n * 10) / 10;
+  return { total: Math.max(0, Math.min(100, Math.round(total))), money: r(money), payers: r(payers), reviews: r(reviews), alive, record: r(record), cuts };
+}
+
+// ---------------------------------------------------------------- liveness: does the agent's endpoint answer?
+async function probe(url, kind) {
+  const t0 = Date.now();
+  const sig = AbortSignal.timeout(5000);
+  let r;
+  if (kind === "mcp") r = await fetch(url, { method: "POST", signal: sig, headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "engram-liveness", version: "1" } } }) });
+  else r = await fetch(url, { signal: sig, headers: { accept: "application/json, text/html" } });
+  const ok = r.status < 400 || r.status === 402 || (kind === "mcp" && r.status === 401);
+  await r.body?.cancel?.();
+  return { ok, status: r.status, ms: Date.now() - t0 };
+}
+function endpointOf(a) {
+  for (const sv of a.services || []) {
+    const e = sv.endpoint || "";
+    if (!/^https:\/\//.test(e)) continue;
+    const n = (sv.name || "").toLowerCase();
+    return { url: e, kind: n.includes("mcp") || /\/mcp\b/.test(e) ? "mcp" : n.includes("a2a") ? "a2a" : n.includes("x402") ? "x402" : "web" };
+  }
+  return null;
+}
+export async function checkAlive(env, limit) {
+  const s = await load(env);
+  const g = aggregates(s), now = Date.now();
+  const due = [...s.agents.values()].filter((a) => {
+    if (!endpointOf(a)) return false;
+    const x = g.get(a.id), active = x && (x.n_in || x.n_out || x.fb_n);
+    const last = a.lv?.at || 0;
+    return now - last > (active ? 6 : 72) * 3600_000;
+  }).sort((a, b) => (g.get(b.id)?.trust || 0) - (g.get(a.id)?.trust || 0)).slice(0, limit);
+  for (const a of due) {
+    const ep = endpointOf(a);
+    let res;
+    try { res = await probe(ep.url, ep.kind); } catch (e) { res = { ok: false, status: 0, ms: 5000 }; }
+    a.lv = { ok: res.ok, at: now, kind: ep.kind, status: res.status, ms: res.ms, okAt: res.ok ? now : a.lv?.okAt || null };
+    s.dirty.add("ag:" + Math.floor(a.id / CHUNK));
+  }
+  if (due.length) { s.agg = null; await save(env); }
+  return due.length;
+}
+
+// ---------------------------------------------------------------- the payment graph (for the live map)
+export async function graph(env) {
+  const s = await load(env);
+  const g = aggregates(s);
+  const since = Date.now() - 7 * DAY;
+  const edges = new Map();
+  const nodeVol = new Map();
+  for (let i = s.pays.length - 1; i >= 0 && s.pays[i].at > since; i--) {
+    const p = s.pays[i];
+    const a = p.sa != null ? "a" + p.sa : p.s, b = p.da != null ? "a" + p.da : p.d;
+    const k = a + ">" + b;
+    const e = edges.get(k) || { source: a, target: b, v: 0, n: 0, last: 0 };
+    e.v += p.v; e.n++; e.last = Math.max(e.last, p.at); edges.set(k, e);
+    nodeVol.set(a, (nodeVol.get(a) || 0) + p.v); nodeVol.set(b, (nodeVol.get(b) || 0) + p.v);
+  }
+  const keep = new Set([...nodeVol].sort((x, y) => y[1] - x[1]).slice(0, 160).map(([k]) => k));
+  const nodes = [...keep].map((k) => {
+    if (k.startsWith("a")) { const id = Number(k.slice(1)), a = s.agents.get(id), x = g.get(id); return { id: k, agent: id, name: a?.name || `Agent #${id}`, score: x?.score || 0, v: nodeVol.get(k) }; }
+    return { id: k, agent: null, name: short(k), score: null, v: nodeVol.get(k) };
+  });
+  const links = [...edges.values()].filter((e) => keep.has(e.source) && keep.has(e.target)).sort((x, y) => y.v - x.v).slice(0, 500);
+  return { nodes, links, since };
 }
 
 // ---------------------------------------------------------------- live tail (Durable Object alarm, every minute)
@@ -183,7 +291,8 @@ export async function tail(env) {
   s.dirty.add("meta");
   const touched = await apply(env, decode(logs), c);
   const cards = await fetchCards(env, 4);
-  return { windows: n, logs: logs.length, touched: touched.size, cards, behind: hb - from };
+  const probed = await checkAlive(env, 6).catch(() => 0);
+  return { windows: n, logs: logs.length, touched: touched.size, cards, probed, behind: hb - from };
 }
 
 async function fetchCards(env, limit) {
@@ -226,8 +335,8 @@ export async function economy(env) {
     now, block: c.b, synced: s.meta.tail != null && c.b - s.meta.tail < 3000,
     agents: s.agents.size, named, active7, pay24, vol24, reviews,
     recent: s.pays.slice(-40).reverse().map((p) => payOut(s, p)),
-    earners: rank("in7", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), in7: x.in7, paidIn: x.paid_in, payers: x.payers, rating: x.fb_avg, reviews: x.fb_n })),
-    trusted: rank("trust", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), trust: x.trust, paidIn: x.paid_in, payers: x.payers, paidReviews: x.fb_paid_n, paidRating: x.fb_paid_avg, rating: x.fb_avg, reviews: x.fb_n })),
+    earners: rank("in7", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), score: x.score, in7: x.in7, paidIn: x.paid_in, payers: x.payers, rating: x.fb_avg, reviews: x.fb_n })),
+    trusted: rank("trust", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), score: x.score, trust: x.trust, paidIn: x.paid_in, payers: x.payers, paidReviews: x.fb_paid_n, paidRating: x.fb_paid_avg, rating: x.fb_avg, reviews: x.fb_n })),
     reviewsRecent: allFb.slice(0, 12).map(([id, r]) => ({ agent: id, name: nameOf(s, id), client: r.c, value: r.v, tag: r.t1, at: r.at, tx: r.tx, paid: !!s.payersOf?.get(id)?.has(r.c) })),
     newest: [...s.agents.values()].sort((a, b) => (b.rb || 0) - (a.rb || 0)).slice(0, 8).map((a) => ({ ...pub(a), at: a.ra })),
   };
@@ -243,13 +352,13 @@ export async function list(env, url) {
   if (/^\d{1,7}$/.test(q)) rows = rows.filter((a) => a.id === Number(q));
   else if (/^0x[0-9a-f]{40}$/.test(q)) rows = rows.filter((a) => a.wallet === q || a.owner === q);
   else if (q) rows = rows.filter((a) => (a.name || "").toLowerCase().includes(q) || (a.description || "").toLowerCase().includes(q));
-  const key = { earned: (a) => g.get(a.id)?.paid_in || 0, week: (a) => g.get(a.id)?.in7 || 0, trusted: (a) => g.get(a.id)?.trust || 0, active: (a) => g.get(a.id)?.last_at || 0, new: (a) => a.rb || 0 }[sort] || ((a) => g.get(a.id)?.trust || 0);
+  const key = { earned: (a) => g.get(a.id)?.paid_in || 0, week: (a) => g.get(a.id)?.in7 || 0, trusted: (a) => g.get(a.id)?.trust || 0, score: (a) => g.get(a.id)?.trust || 0, active: (a) => g.get(a.id)?.last_at || 0, new: (a) => a.rb || 0 }[sort] || ((a) => g.get(a.id)?.trust || 0);
   rows.sort((a, b) => key(b) - key(a) || (b.name ? 1 : 0) - (a.name ? 1 : 0) || b.id - a.id);
   return {
     total: rows.length,
     agents: rows.slice(offset, offset + limit).map((a) => {
       const x = g.get(a.id) || {};
-      return { ...pub(a), at: a.ra, paidIn: x.paid_in || 0, paidOut: x.paid_out || 0, in7: x.in7 || 0, payers: x.payers || 0, payees: x.payees || 0, reviews: x.fb_n || 0, rating: x.fb_avg ?? null, paidReviews: x.fb_paid_n || 0, paidRating: x.fb_paid_avg ?? null, lastAt: x.last_at || null, trust: x.trust || 0 };
+      return { ...pub(a), at: a.ra, score: x.score || 0, alive: a.lv ? !!a.lv.ok : null, paidIn: x.paid_in || 0, paidOut: x.paid_out || 0, in7: x.in7 || 0, payers: x.payers || 0, payees: x.payees || 0, reviews: x.fb_n || 0, rating: x.fb_avg ?? null, paidReviews: x.fb_paid_n || 0, paidRating: x.fb_paid_avg ?? null, lastAt: x.last_at || null, trust: x.trust || 0 };
     }),
   };
 }
@@ -293,12 +402,13 @@ export async function profile(env, id) {
   for (const b of s.agents.values()) if (b.owner === a.owner) ownerAgents++;
   let given = 0;
   for (const list of s.fb.values()) for (const r of list) if (r.c === a.wallet || r.c === a.owner) given++;
-  const flags = [];
-  if (g.fb_n >= 10 && (g.fb_paid_n || 0) / g.fb_n < 0.1) flags.push(`${g.fb_n - (g.fb_paid_n || 0)} of its ${g.fb_n} reviews come from wallets that never paid it`);
-  if (ownerAgents > 20) flags.push(`its owner runs ${ownerAgents} agents`);
+  const flags = [...(g.parts?.cuts || [])];
   if (!a.name) flags.push("it publishes no name or description");
+  if (a.lv && !a.lv.ok) flags.push(`its ${a.lv.kind === "mcp" ? "MCP server" : "endpoint"} did not answer the last check`);
+  if (!g.parts) g.parts = scoreParts({}, a, ownerAgents);
+  if (g.score == null) g.score = g.parts.total;
   const p = {
-    agent: { ...pub(a), uri: a.uri || null, services: a.services || [], reg_at: a.ra, reg_block: a.rb, ownerAgents },
+    agent: { ...pub(a), live: a.lv || null, uri: a.uri || null, services: a.services || [], reg_at: a.ra, reg_block: a.rb, ownerAgents },
     agg: g,
     payers: group("in"), payees: group("out"),
     payments: mine.slice(-60).reverse().map((x) => ({ tx: x.tx, at: x.at, amount: x.v, dir: x.da === id ? "in" : "out", other: x.da === id ? { agent: x.sa, name: nameOf(s, x.sa), address: x.s } : { agent: x.da, name: nameOf(s, x.da), address: x.d } })),

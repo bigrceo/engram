@@ -2,9 +2,14 @@
   "name": "engram-web",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.79",
+    "force-graph": "^1.51.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "viem": "^2.37.0"

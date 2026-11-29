@@ -3,7 +3,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { leafOf, levels, memoFor, memoFromCalldata, randomId, sha256hex } from "../../core/core.js";
 import SCHEMA from "../schema.sql";
-import { apply, tail, economy, list, resolve, profile, status, setTail } from "./economy.js";
+import { apply, tail, economy, list, resolve, profile, status, setTail, graph } from "./economy.js";
 import { operate } from "./operator.js";
 
 const RPCS = ["https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com"];
@@ -366,6 +366,7 @@ export class Store extends DurableObject {
         if (Date.now() - statsMemo.at > 8000) statsMemo = { at: Date.now(), body: await stats(env) };
         return json(statsMemo.body);
       }
+      if (url.pathname === "/api/graph") return json(await graph(env));
       if (url.pathname === "/api/economy") {
         if (Date.now() - econMemo.at > 10_000) econMemo = { at: Date.now(), body: { ...(await economy(env)), tail: (await this.ctx.storage.get("lastTail")) || null } };
         return json(econMemo.body);
@@ -431,6 +432,12 @@ async function cached(key, ttl, make) {
   if (r.status === 200) memo.set(key, { at: Date.now(), body, status: r.status, headers: [...r.headers] });
   return new Response(body, { status: r.status, headers: r.headers });
 }
+// An embeddable badge: "engram score 87". Agents put it on their site, linked to their page.
+function badgeSvg(score, name) {
+  const v = score == null ? "–" : String(score), col = score == null ? "#6f665e" : score >= 70 ? "#ff7657" : score >= 40 ? "#ffb3a1" : "#a39a90";
+  const w = 156 + v.length * 9;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="28" role="img" aria-label="Engram Score ${v}"><title>${esc(name)}: Engram Score ${v}/100</title><rect width="${w}" height="28" rx="7" fill="#050505"/><rect x="0.5" y="0.5" width="${w - 1}" height="27" rx="6.5" fill="none" stroke="#2a2420"/><g fill="#ff7657"><rect x="10" y="9" width="3" height="3"/><rect x="13" y="12" width="3" height="3"/><rect x="16" y="15" width="3" height="3"/><rect x="19" y="12" width="3" height="3"/><rect x="22" y="9" width="3" height="3"/></g><text x="32" y="18.5" font-family="Geist,Inter,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#f6f1ec">Engram Score</text><text x="${w - 12}" y="18.5" text-anchor="end" font-family="Geist,Inter,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="${col}">${v}/100</text></svg>`;
+}
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export default {
@@ -455,6 +462,13 @@ export default {
           .on("title", { element: (e) => e.setInnerContent(esc(title)) })
           .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } }));
       }
+      if ((m = /^\/badge\/(\d{1,7})\.svg$/.exec(p))) {
+        return cached("badge:" + m[1], 300_000, async () => {
+          const pr = await (await store(env).fetch(new Request(new URL("/api/agent/" + m[1], req.url)))).json().catch(() => null);
+          const sc = pr?.agg?.score ?? null;
+          return new Response(badgeSvg(sc, pr?.agent?.name || `Agent #${m[1]}`), { headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+        });
+      }
       if ((m = /^\/a\/([^/]{1,64})$/.exec(p))) {
         const page = await env.ASSETS.fetch(new Request(new URL("/index.html", req.url)));
         const pr = await (await cached("/api/agent/" + m[1], 60_000, () => store(env).fetch(new Request(new URL("/api/agent/" + m[1], req.url))))).json().catch(() => null);
@@ -471,6 +485,7 @@ export default {
       if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
       let r;
       if (p === "/api/chain/payouts") r = await chainPayouts(env);
+      else if (req.method === "GET" && p === "/api/graph") r = await cached(p, 60_000, () => store(env).fetch(req));
       else if (req.method === "GET" && (p === "/api/economy" || p === "/api/agents" || /^\/api\/agent\/[^/]+(\/memory)?$/.test(p)))
         r = await cached(p + url.search, p === "/api/economy" ? 10_000 : 20_000, () => store(env).fetch(req));
       else if (req.method === "GET" && (p === "/api/stats" || p === "/api/seals" || p === "/api/leaderboard" || p === "/api/payouts" || /^\/api\/seals\/\d+$/.test(p)))

@@ -13,18 +13,18 @@ const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
   product: {
     label: "Product",
     rows: [
-      ["eye", "Look up an agent", "Its payments, its reviews, its warning signs.", "/agents"],
+      ["eye", "Look up an agent", "Its score, payments, reviews and warning signs.", "/agents"],
       ["chart", "Live payments", "Agents paying agents, right now.", "/#live"],
       ["bolt", "MCP for your agent", "Claude, Cursor, any MCP app. One line.", "/devs"],
       ["code", "API and x402", "JSON for everyone, pay per call for agents.", "/devs#api"],
     ],
     cards: [
-      ["seal", "Most trusted", "Ranked by reviews from clients who paid.", "/agents?sort=trusted"],
+      ["seal", "Highest scores", "The Engram Score of every agent, ranked.", "/agents?sort=score"],
       ["coin", "Most paid this week", "Where the USDG goes.", "/agents?sort=week"],
     ],
   },
 };
-const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["How it works", "/#how"], ["For your agent", "/devs"]];
+const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["The score", "/#how"], ["For your agent", "/devs"]];
 
 function Header({ path }: { path: string }) {
   const s = useStats(60_000);
@@ -98,7 +98,7 @@ function Header({ path }: { path: string }) {
 function App() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · memory for AI agents on Robinhood Chain"; };
+    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · the credit score of AI agents on Robinhood Chain"; };
     addEventListener("popstate", f);
     return () => removeEventListener("popstate", f);
   }, []);

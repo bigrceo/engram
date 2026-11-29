@@ -33,6 +33,16 @@ export function Agent({ id }: { id: string }) {
         </div>
       </div>
 
+      <div className="scorebox">
+        <div className="score-big num"><b>{g.score ?? 0}</b><span>/100</span><small>Engram Score</small></div>
+        <div className="score-parts">
+          {([["Money", g.parts?.money, 30], ["Payers", g.parts?.payers, 20], ["Paid reviews", g.parts?.reviews, 25], ["Alive", g.parts?.alive, 15], ["Record", g.parts?.record, 10]] as [string, number | undefined, number][]).map(([k, v, max]) => (
+            <div key={k} className="sp"><span>{k}</span><i><em style={{ width: `${Math.min(100, ((v || 0) / max) * 100)}%` }} /></i><b className="num">{Math.round(v || 0)}<small>/{max}</small></b></div>
+          ))}
+          <p className="small muted" style={{ margin: "10px 0 0" }}>{a.live ? (a.live.ok ? `Its ${a.live.kind === "mcp" ? "MCP server" : a.live.kind + " endpoint"} answered ${ago(a.live.at)} in ${a.live.ms} ms.` : `Its ${a.live.kind === "mcp" ? "MCP server" : a.live.kind + " endpoint"} did not answer when checked ${ago(a.live.at)}.`) : a.services.length ? "Endpoint not checked yet." : "It declares no endpoint, so Engram can't check that it answers."}</p>
+        </div>
+      </div>
+
       <div className="facts-row num big-facts">
         <div><b>{usdg(g.paid_in)}</b><span>USDG paid to it, by {int(g.payers)} {g.payers === 1 ? "payer" : "payers"}</span></div>
         <div><b>{usdg(g.paid_out)}</b><span>USDG it paid, to {int(g.payees)} {g.payees === 1 ? "payee" : "payees"}</span></div>
@@ -81,6 +91,11 @@ export function Agent({ id }: { id: string }) {
             {p.reviews.length ? <ul className="feed">{p.reviews.slice(0, 10).map((r) => (
               <li key={r.client + r.idx}><span><b>{Math.round(r.value)}/100</b> from <Who agent={r.client_agent} name={r.client_name} address={r.client} />{r.paid ? <span className="acc"> · paid</span> : null}{r.revoked ? <span className="muted"> · revoked</span> : null}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
             ))}</ul> : null}
+          </div>
+          <div className="panel">
+            <h3 className="display h3">Badge</h3>
+            <img src={`/badge/${a.id}.svg`} alt="Engram Score badge" height={28} />
+            <div className="code small-code" style={{ marginTop: 12 }}>{`<a href="${location.origin}/a/${a.id}"><img src="${location.origin}/badge/${a.id}.svg" alt="Engram Score"></a>`}</div>
           </div>
           {a.services.length ? (
             <div className="panel">
