@@ -43,8 +43,7 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     const knotAt = (cx: number, cy: number, cell: number, col: string) => { ctx.fillStyle = col; KNOT.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && ctx.fillRect(cx + (i - 7.5) * cell + 1.5, cy + (j - 3.5) * cell + 1.5, cell - 3, cell - 3))); };
     if (isAv) { knotAt(400, 400, 42, "#050505"); return cv; }
     ctx.fillStyle = "#050505";
-    ctx.font = D(96); ctx.fillText("The memory layer", 460, 200); ctx.fillText("for AI agents.", 460, 300);
-    ctx.font = '500 30px "Geist"'; ctx.fillText("on Robinhood Chain", 468, 362);
+    ctx.font = D(96); ctx.fillText("The memory layer", 460, 215); ctx.fillText("for AI agents.", 460, 315);
     // two agents and the thread between them, a bone coin on its way
     const a = [1110, 420], b = [1400, 420];
     knotAt(a[0], a[1], 12, "#050505"); knotAt(b[0], b[1], 12, "#050505");
