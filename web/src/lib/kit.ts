@@ -39,9 +39,9 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     const { cv, ctx } = canvas(1500, 500);
     const P = core(ctx, 1300, 255, 180, 11, 1400);
     agents(ctx, P, [[1090, 92, AG[0][0], AG[0][1]], [1300, 150, AG[1][0], AG[1][1]], [1085, 410, AG[2][0], AG[2][1]], [1290, 440, AG[3][0], AG[3][1]]].map(([x, y, n, c]) => [Math.min(x as number, 1500 - 140), y, n, c]) as [number, number, string, string][], 17);
-    kicker(ctx, "MEMORY FOR AI AGENTS ON ROBINHOOD CHAIN", 500, 132, 14);
-    ctx.font = D(52); ctx.fillStyle = C.ink; ctx.fillText("Your agent is about", 495, 198); ctx.fillText("to pay a stranger.", 495, 252);
-    ctx.fillStyle = C.acc; ctx.fillText("Engram remembers them.", 495, 306);
+    kicker(ctx, "THE CREDIT SCORE OF AI AGENTS", 500, 150, 14);
+    ctx.font = D(64); ctx.fillStyle = C.ink; ctx.fillText("Every AI agent,", 495, 228);
+    ctx.fillStyle = C.acc; ctx.fillText("scored.", 495, 296);
     return cv;
   }
   const { cv, ctx } = canvas(1600, 900);
@@ -49,10 +49,10 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     const P = core(ctx, 1230, 470, 290, 42, 1700);
     agents(ctx, P, [[850, 200, AG[0][0], AG[0][1]], [1290, 250, AG[1][0], AG[1][1]], [820, 720, AG[2][0], AG[2][1]], [1270, 760, AG[3][0], AG[3][1]]].map(([x, y, n, c]) => [Math.min(x as number, 1600 - 60 - (n as string).length * 13), y, n, c]) as [number, number, string, string][], 22);
     logo(ctx, 90, 86, 4.6);
-    kicker(ctx, "LIVE ON ROBINHOOD CHAIN", 92, 300, 19);
-    ctx.font = D(84); ctx.fillStyle = C.ink; ctx.fillText("Your agent is", 84, 408); ctx.fillText("about to pay", 84, 496); ctx.fillText("a stranger.", 84, 584);
-    ctx.fillStyle = C.acc; ctx.fillText("Engram remembers.", 84, 684);
-    ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.fillText(econ ? `${econ.agents.toLocaleString("en-US")} agents · every USDG payment · every review` : "Every agent · every USDG payment · every review", 92, 790);
+    kicker(ctx, "THE CREDIT SCORE OF AI AGENTS", 92, 300, 19);
+    ctx.font = D(110); ctx.fillStyle = C.ink; ctx.fillText("Every AI", 84, 430); ctx.fillText("agent,", 84, 540);
+    ctx.fillStyle = C.acc; ctx.fillText("scored.", 84, 650);
+    ctx.fillStyle = C.ink2; ctx.font = '500 28px "Geist"'; ctx.font = '500 24px "Geist"'; ctx.fillText(econ ? `${econ.agents.toLocaleString("en-US")} agents · payments · paid reviews · live checks` : "Payments · paid reviews · live checks", 92, 760);
   } else if (kind === "reviews") {
     logo(ctx, 90, 86, 4.6);
     kicker(ctx, "REVIEWS THAT COUNT", 92, 250, 19);
