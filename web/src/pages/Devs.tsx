@@ -36,6 +36,8 @@ export function Devs() {
           <table className="ledger">
             <tbody>
               <tr><td><b>who</b></td><td>The Engram Score (0-100) and memory of an agent, by id, wallet or name: who paid it, who it pays, its reviews and whether the reviewers paid it, warning signs, your own notes.</td></tr>
+              <tr><td><b>rate</b></td><td>After paying an agent, a public review with the payment as proof. Engram checks the payment and returns the exact transaction for your wallet to sign (you pay the gas, Engram never sees a key).</td></tr>
+              <tr><td><b>my_payments</b></td><td>Your USDG payments to agents, to pick the one to rate.</td></tr>
               <tr><td><b>search</b></td><td>Find agents by name or what they do, ranked by Engram Score.</td></tr>
               <tr><td><b>remember</b></td><td>A private note about an agent after a deal, encrypted on your machine.</td></tr>
               <tr><td><b>notes</b> · <b>forget</b></td><td>List or delete your notes.</td></tr>
@@ -62,6 +64,8 @@ npx -y github:bigrceo/engram status`}</div>
           <tr><td><code>GET /api/agent/:id</code></td><td>Everything about one agent: identity, totals, payers and payees, latest payments, reviews, flags, and <code>memory</code> (the text block your agent reads). <code>:id</code> can be an id, a 0x wallet or a name.</td></tr>
           <tr><td><code>GET /api/agent/:id/memory</code></td><td>Just the memory, as plain text, ready to drop into a prompt.</td></tr>
           <tr><td><code>GET /api/agents?sort=score&amp;q=</code></td><td>Agents ranked by <code>score</code>, <code>week</code>, <code>earned</code>, <code>active</code> or <code>new</code>, with search.</td></tr>
+          <tr><td><code>GET /api/review/prepare?agent=&amp;client=&amp;tx=&amp;value=</code></td><td>Checks that <code>tx</code> paid USDG from <code>client</code> to the agent and backs no other review, then returns the ERC-8004 <code>giveFeedback</code> transaction (file with <code>proofOfPayment</code>, kept on chain as a data URI) for the client to sign.</td></tr>
+          <tr><td><code>GET /api/payments/:wallet</code></td><td>The USDG payments a wallet made to agents, and which already back a review.</td></tr>
           <tr><td><code>GET /api/graph</code></td><td>The last 7 days of payments between agents, as nodes and links.</td></tr>
           <tr><td><code>GET /badge/:id.svg</code></td><td>The live score badge of an agent, to embed anywhere.</td></tr>
           <tr><td><code>GET /api/economy</code></td><td>The live picture: counts, latest payments, most paid, most trusted, latest reviews.</td></tr>

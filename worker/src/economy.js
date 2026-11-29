@@ -3,7 +3,7 @@
 // whole index costs a few thousand row writes a day and stays inside Cloudflare's free tier.
 // History arrives once through /api/admin/ingest (ops/backfill.mjs); the alarm then tails the chain every minute
 // through dRPC (100-block windows; the official RPC refuses log queries from Cloudflare).
-import { IDENTITY, REPUTATION, USDG, decode, fetchCard, memoryText, short } from "../../core/agents.js";
+import { IDENTITY, REPUTATION, USDG, decode, fetchCard, memoryText, short, usdgIn } from "../../core/agents.js";
 
 const TAIL_RPC = "https://robinhood.drpc.org";
 const HEAD_RPCS = ["https://robinhood.drpc.org", "https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com"];
@@ -96,8 +96,13 @@ export async function apply(env, rows, c) {
   }
   for (const f of rows.fb || []) {
     const list = s.fb.get(f.agent) || [];
-    if (list.some((x) => x.c === f.client && x.i === f.idx)) continue;
-    list.push({ c: f.client, i: f.idx, v: Math.max(-100, Math.min(100, f.value)), t1: f.tag1 || "", t2: f.tag2 || "", u: f.uri || "", b: f.block, at: f.at ?? atOf(c, f.block), tx: f.tx });
+    const old = list.find((x) => x.c === f.client && x.i === f.idx);
+    if (old) {
+      // a re-read can bring the payment proof (and its on-chain check) to a review already known
+      if (f.proof && (old.px !== f.proof.tx || (f.pv !== undefined && !old.pv))) { old.px = f.proof.tx; if (f.pv !== undefined) old.pv = f.pv; s.dirty.add("fb:" + Math.floor(f.agent / CHUNK)); touched.add(f.agent); }
+      continue;
+    }
+    list.push({ c: f.client, i: f.idx, v: Math.max(-100, Math.min(100, f.value)), t1: f.tag1 || "", t2: f.tag2 || "", u: f.uri || "", b: f.block, at: f.at ?? atOf(c, f.block), tx: f.tx, ...(f.proof ? { px: f.proof.tx } : {}), ...(f.pv !== undefined ? { pv: f.pv } : {}) });
     s.fb.set(f.agent, list);
     s.dirty.add("fb:" + Math.floor(f.agent / CHUNK)); touched.add(f.agent);
   }
@@ -156,6 +161,25 @@ function aggregates(s) {
     x.fb_avg = live.length ? live.reduce((a, r) => a + r.v, 0) / live.length : null;
     x.fb_paid_n = paid.length; x.fb_paid_avg = paid.length ? paid.reduce((a, r) => a + r.v, 0) / paid.length : null;
   }
+  // payment proofs: checked against the transaction itself; each payment can back one review only (first wins)
+  const proofs = [];
+  for (const [id, list] of s.fb) for (const r of list) if (r.px && !r.rv) proofs.push([id, r]);
+  proofs.sort((a, b) => a[1].at - b[1].at);
+  const used = new Set();
+  for (const [id, r] of proofs) {
+    const toAgent = (addr) => s.addr.get(addr)?.id === id || s.agents.get(id)?.wallet === addr || s.agents.get(id)?.owner === addr;
+    const transfers = r.pv || s.pays.filter((p) => p.tx === r.px).map((p) => [p.s, p.d, p.v]);
+    const hit = transfers.filter(([, to]) => toAgent(to));
+    const x = row(id);
+    let state = "unknown";
+    if (used.has(r.px)) state = "reused";
+    else if (hit.length) { state = hit.some(([from]) => from === r.c) ? "proven" : "linked"; used.add(r.px); }
+    else if (r.pv) state = "invalid";
+    r.state = state;
+    if (state === "proven") x.fb_proven = (x.fb_proven || 0) + 1;
+    if (state === "linked") x.fb_linked = (x.fb_linked || 0) + 1;
+    if (state === "reused") x.fb_reused = (x.fb_reused || 0) + 1;
+  }
   const owned = new Map();
   for (const a of s.agents.values()) owned.set(a.owner, (owned.get(a.owner) || 0) + 1);
   for (const [id, x] of g) {
@@ -167,7 +191,7 @@ function aggregates(s) {
     x.indep_payers = x.indep.size;
     x.payers = x.payers.size; x.payees = x.payees.size;
     delete x.from; delete x.indep;
-    x.fb_n ??= 0; x.fb_clients ??= 0; x.fb_paid_n ??= 0; x.fb_avg ??= null; x.fb_paid_avg ??= null;
+    x.fb_n ??= 0; x.fb_clients ??= 0; x.fb_paid_n ??= 0; x.fb_avg ??= null; x.fb_paid_avg ??= null; x.fb_proven ??= 0; x.fb_linked ??= 0; x.fb_reused ??= 0;
     x.parts = scoreParts(x, a, owned.get(a?.owner) || 0, now);
     x.score = x.parts.total;
     x.trust = x.score + Math.log10(1 + x.paid_in) / 10;
@@ -188,7 +212,9 @@ function aggregates(s) {
 export function scoreParts(x, a, ownerAgents, now = Date.now()) {
   const money = Math.min(30, 7.5 * Math.log10(1 + (x.indep_in || 0)));
   const payers = Math.min(20, 6 * Math.log2(1 + (x.indep_payers || 0)));
-  const paidRev = x.fb_paid_n ? ((Math.max(0, x.fb_paid_avg) || 0) / 100) * Math.min(25, 8 * Math.log2(1 + x.fb_paid_n)) : 0;
+  const backed = (x.fb_paid_n || 0) + 0.25 * (x.fb_linked || 0);
+  const backedAvg = x.fb_paid_n ? x.fb_paid_avg : x.fb_avg;
+  const paidRev = backed ? ((Math.max(0, backedAvg) || 0) / 100) * Math.min(25, 8 * Math.log2(1 + backed)) : 0;
   const freeRev = x.fb_n ? ((Math.max(0, x.fb_avg) || 0) / 100) * Math.min(5, 1.5 * Math.log2(1 + (x.fb_clients || 0))) : 0;
   const reviews = Math.min(25, paidRev + freeRev);
   const lv = a?.lv;
@@ -202,6 +228,25 @@ export function scoreParts(x, a, ownerAgents, now = Date.now()) {
   if (ownerAgents > 20) { total -= 5; cuts.push(`its owner runs ${ownerAgents} agents`); }
   const r = (n) => Math.round(n * 10) / 10;
   return { total: Math.max(0, Math.min(100, Math.round(total))), money: r(money), payers: r(payers), reviews: r(reviews), alive, record: r(record), cuts };
+}
+
+// ---------------------------------------------------------------- proofs: read the cited transaction
+export async function receiptOf(tx) {
+  for (const u of HEAD_RPCS) { try { const r = await rpcAt(u, "eth_getTransactionReceipt", [tx]); if (r) return r; } catch {} }
+  return null;
+}
+async function checkProofs(env, limit) {
+  const s = await load(env);
+  const todo = [];
+  for (const [id, list] of s.fb) for (const r of list) if (r.px && !r.pv && !r.pvf) todo.push([id, r]);
+  todo.sort((a, b) => b[1].at - a[1].at);
+  for (const [id, r] of todo.slice(0, limit)) {
+    const rc = await receiptOf(r.px);
+    if (rc) r.pv = usdgIn(rc); else r.pvf = 1;
+    s.dirty.add("fb:" + Math.floor(id / CHUNK));
+  }
+  if (todo.length) { s.agg = null; await save(env); }
+  return Math.min(limit, todo.length);
 }
 
 // ---------------------------------------------------------------- liveness: does the agent's endpoint answer?
@@ -291,8 +336,9 @@ export async function tail(env) {
   s.dirty.add("meta");
   const touched = await apply(env, decode(logs), c);
   const cards = await fetchCards(env, 4);
-  const probed = await checkAlive(env, 6).catch(() => 0);
-  return { windows: n, logs: logs.length, touched: touched.size, cards, probed, behind: hb - from };
+  const probed = await checkAlive(env, 4).catch(() => 0);
+  const checked = await checkProofs(env, 3).catch(() => 0);
+  return { windows: n, logs: logs.length, touched: touched.size, cards, probed, checked, behind: hb - from };
 }
 
 async function fetchCards(env, limit) {
@@ -337,7 +383,8 @@ export async function economy(env) {
     recent: s.pays.slice(-40).reverse().map((p) => payOut(s, p)),
     earners: rank("in7", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), score: x.score, in7: x.in7, paidIn: x.paid_in, payers: x.payers, rating: x.fb_avg, reviews: x.fb_n })),
     trusted: rank("trust", 12).map(([id, x]) => ({ ...pub(s.agents.get(id)), score: x.score, trust: x.trust, paidIn: x.paid_in, payers: x.payers, paidReviews: x.fb_paid_n, paidRating: x.fb_paid_avg, rating: x.fb_avg, reviews: x.fb_n })),
-    reviewsRecent: allFb.slice(0, 12).map(([id, r]) => ({ agent: id, name: nameOf(s, id), client: r.c, value: r.v, tag: r.t1, at: r.at, tx: r.tx, paid: !!s.payersOf?.get(id)?.has(r.c) })),
+    reviewsRecent: allFb.slice(0, 12).map(([id, r]) => ({ agent: id, name: nameOf(s, id), client: r.c, value: r.v, tag: r.t1, at: r.at, tx: r.tx, paid: !!s.payersOf?.get(id)?.has(r.c), proofState: r.px ? r.state || "unknown" : null })),
+    proofs: [...g.values()].reduce((a, x) => ({ proven: a.proven + (x.fb_proven || 0), linked: a.linked + (x.fb_linked || 0), reused: a.reused + (x.fb_reused || 0) }), { proven: 0, linked: 0, reused: 0 }),
     newest: [...s.agents.values()].sort((a, b) => (b.rb || 0) - (a.rb || 0)).slice(0, 8).map((a) => ({ ...pub(a), at: a.ra })),
   };
 }
@@ -396,7 +443,7 @@ export async function profile(env, id) {
   const payersSet = s.payersOf?.get(id) || new Set();
   const reviews = [...(s.fb.get(id) || [])].sort((x, y) => y.at - x.at).slice(0, 40).map((r) => {
     const ca = s.addr.get(r.c)?.id ?? null;
-    return { client: r.c, idx: r.i, value: r.v, tag1: r.t1, tag2: r.t2, uri: r.u, at: r.at, tx: r.tx, revoked: !!r.rv, client_agent: ca, client_name: nameOf(s, ca), paid: payersSet.has(r.c) };
+    return { client: r.c, idx: r.i, value: r.v, tag1: r.t1, tag2: r.t2, uri: r.u, at: r.at, tx: r.tx, revoked: !!r.rv, client_agent: ca, client_name: nameOf(s, ca), paid: payersSet.has(r.c), proof: r.px || null, proofState: r.px ? r.state || "unknown" : null };
   });
   let ownerAgents = 0;
   for (const b of s.agents.values()) if (b.owner === a.owner) ownerAgents++;
@@ -420,7 +467,10 @@ export async function profile(env, id) {
 
 export async function status(env) {
   const s = await load(env);
-  return { agents: s.agents.size, pays: s.pays.length, reviews: [...s.fb.values()].reduce((a, l) => a + l.length, 0), tail: s.meta.tail, clock: s.meta.clock };
+  aggregates(s);
+  const states = {};
+  for (const list of s.fb.values()) for (const r of list) if (r.px) states[r.state || "none"] = (states[r.state || "none"] || 0) + 1;
+  return { states, agents: s.agents.size, pays: s.pays.length, reviews: [...s.fb.values()].reduce((a, l) => a + l.length, 0), tail: s.meta.tail, clock: s.meta.clock };
 }
 
 /** Hand over from the backfill to the live tail. */
@@ -430,4 +480,33 @@ export async function setTail(env, block, clock) {
   if (clock) s.meta.clock = clock;
   s.dirty.add("meta");
   await save(env);
+}
+
+/** What a review needs before it is written: the payment really went from this client to this agent, and is unused. */
+export async function checkPayment(env, agentId, client, tx) {
+  const s = await load(env);
+  const a = s.agents.get(agentId);
+  if (!a) return { error: "No agent with that id on Robinhood Chain" };
+  if (a.owner === client) return { error: "An agent's owner cannot review it (the registry refuses)" };
+  const rc = await receiptOf(tx);
+  if (!rc) return { error: "Transaction not found on Robinhood Chain" };
+  const hit = usdgIn(rc).find(([from, to]) => from === client && (to === a.wallet || to === a.owner || s.addr.get(to)?.id === agentId));
+  if (!hit) return { error: "That transaction has no USDG payment from this wallet to this agent" };
+  for (const list of s.fb.values()) if (list.some((r) => r.px === tx && !r.rv)) return { error: "That payment already backs a review" };
+  return { agent: a, amount: hit[2], to: hit[1] };
+}
+
+/** The USDG payments a wallet made to agents, newest first (to rate one of them). */
+export async function paymentsFrom(env, address) {
+  const s = await load(env);
+  aggregates(s);
+  const used = new Set();
+  for (const list of s.fb.values()) for (const r of list) if (r.px && !r.rv) used.add(r.px);
+  const out = [];
+  for (let i = s.pays.length - 1; i >= 0 && out.length < 50; i--) {
+    const p = s.pays[i];
+    if (p.s !== address || p.da == null) continue;
+    out.push({ tx: p.tx, at: p.at, amount: p.v, agent: p.da, name: nameOf(s, p.da), reviewed: used.has(p.tx) });
+  }
+  return { payments: out };
 }

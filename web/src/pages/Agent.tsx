@@ -58,6 +58,7 @@ export function Agent({ id }: { id: string }) {
           <div className="code memory">{p.memory}</div>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn sm" onClick={() => { navigator.clipboard.writeText(p.memory); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy the memory"}</button>
+            <A to={`/rate?agent=${a.id}`} className="btn sm red">Paid it? Rate it</A>
             <A to="/devs" className="link small">Let your agent read it on its own</A>
           </div>
 
@@ -89,7 +90,7 @@ export function Agent({ id }: { id: string }) {
             <h3 className="display h3">Reviews</h3>
             <p className="small muted" style={{ marginTop: 0 }}>{p.reviews.length ? `${paidRev} of the latest ${p.reviews.length} come from a client who paid it.` : "No reviews in the registry."}</p>
             {p.reviews.length ? <ul className="feed">{p.reviews.slice(0, 10).map((r) => (
-              <li key={r.client + r.idx}><span><b>{Math.round(r.value)}/100</b> from <Who agent={r.client_agent} name={r.client_name} address={r.client} />{r.paid ? <span className="acc"> · paid</span> : null}{r.revoked ? <span className="muted"> · revoked</span> : null}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
+              <li key={r.client + r.idx}><span><b>{Math.round(r.value)}/100</b> from <Who agent={r.client_agent} name={r.client_name} address={r.client} />{r.proofState === "proven" ? <span className="acc"> · proven by payment</span> : r.proofState === "linked" ? <span className="muted"> · payment from another wallet</span> : r.proofState === "reused" ? <span className="err"> · reused payment</span> : r.proofState === "invalid" ? <span className="err"> · proof doesn't pay this agent</span> : r.paid ? <span className="acc"> · paid</span> : null}{r.revoked ? <span className="muted"> · revoked</span> : null}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
             ))}</ul> : null}
           </div>
           <div className="panel">

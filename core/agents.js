@@ -61,7 +61,8 @@ export function decode(logs) {
         if (t0 === T.feedback) {
           const dec = Number(big(word(d, 2)));
           const raw = Number(signed128(word(d, 1)));
-          out.fb.push({ agent: Number(big(l.topics[1])), client: addr(l.topics[2]), idx: Number(big(word(d, 0))), value: raw / 10 ** Math.min(dec, 18), tag1: str(d, 3).slice(0, 40), tag2: str(d, 4).slice(0, 40), uri: str(d, 6).slice(0, 300), block, tx });
+          const uri = str(d, 6);
+          out.fb.push({ agent: Number(big(l.topics[1])), client: addr(l.topics[2]), idx: Number(big(word(d, 0))), value: raw / 10 ** Math.min(dec, 18), tag1: str(d, 3).slice(0, 40), tag2: str(d, 4).slice(0, 40), uri: uri.startsWith("data:") ? "" : uri.slice(0, 300), proof: proofOf(uri), block, tx });
         } else if (t0 === T.revoked) out.revoked.push({ agent: Number(big(l.topics[1])), client: addr(l.topics[2]), idx: Number(big(l.topics[3])) });
       } else if (a === USDG && t0 === T.transfer && l.topics.length === 3) {
         out.transfers.push({ tx, li, block, src: addr(l.topics[1]), dst: addr(l.topics[2]), amount: Number(big(d.slice(0, 64))) / 1e6 });
@@ -69,6 +70,25 @@ export function decode(logs) {
     } catch { /* malformed log: skip */ }
   }
   return out;
+}
+
+/** The proofOfPayment of a review file kept on chain as a data: URI (ERC-8004 feedback file). */
+export function proofOf(uri) {
+  if (!uri || !uri.startsWith("data:")) return null;
+  try {
+    const i = uri.indexOf(",");
+    const body = uri.slice(i + 1);
+    const text = uri.slice(0, i).includes("base64") ? new TextDecoder().decode(Uint8Array.from(atob(body), (c) => c.charCodeAt(0))) : decodeURIComponent(body);
+    const p = JSON.parse(text).proofOfPayment;
+    if (!p || !/^0x[0-9a-fA-F]{64}$/.test(p.txHash || "")) return null;
+    return { tx: p.txHash.toLowerCase(), from: String(p.fromAddress || "").toLowerCase() };
+  } catch { return null; }
+}
+
+/** USDG transfers inside a transaction receipt, as [from, to, amount]. */
+export function usdgIn(receipt) {
+  if (!receipt || receipt.status !== "0x1") return [];
+  return receipt.logs.filter((l) => l.address.toLowerCase() === USDG && l.topics[0] === T.transfer && l.topics.length === 3).map((l) => [addr(l.topics[1]), addr(l.topics[2]), Number(big(l.data.slice(0, 66))) / 1e6]);
 }
 
 /** Fetch and parse an agent registration file (https, ipfs or data: URI). */
@@ -116,6 +136,7 @@ export function memoryText(p, notes = []) {
     const pl = (n, w) => `${n || 0} ${w}${n === 1 ? "" : "s"}`;
     L.push(`Was paid ${usd(g.paid_in || 0)} in ${pl(g.n_in, "payment")} by ${pl(g.payers, "payer")}; paid out ${usd(g.paid_out || 0)} in ${pl(g.n_out, "payment")} to ${pl(g.payees, "payee")}. Last payment ${g.last_at ? ago(g.last_at) : "unknown"}.`);
   } else L.push("No USDG payments seen yet: no track record.");
+  if (g.fb_proven || g.fb_linked) L.push(`Payment proofs: ${g.fb_proven || 0} reviews proven (the reviewer paid, tx checked on chain)${g.fb_linked ? `, ${g.fb_linked} linked to a payment from another wallet` : ""}${g.fb_reused ? `, ${g.fb_reused} reusing a payment already used` : ""}.`);
   if (g.fb_n) L.push(`Reviews: ${g.fb_n} from ${g.fb_clients} ${g.fb_clients === 1 ? "client" : "clients"}, average ${g.fb_avg?.toFixed(0)}/100${g.fb_paid_n ? `; ${g.fb_paid_n} from ${g.fb_paid_n === 1 ? "a client" : "clients"} who actually paid it, average ${g.fb_paid_avg?.toFixed(0)}/100` : "; none from a client who paid it"}.`);
   else L.push("No reviews yet.");
   const top = (p.payers || []).slice(0, 3).map((c) => `${c.name || short(c.address)} (${usd(c.amount)})`);

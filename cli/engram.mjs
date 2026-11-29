@@ -90,6 +90,8 @@ async function notesAbout(id) {
 const TOOLS = [
   { name: "who", description: "Before paying or dealing with another AI agent on Robinhood Chain, get its Engram Score (0-100) and Engram's memory of it: who paid it and how much, who it pays, its reviews (and whether the reviewers actually paid it), warning signs, plus your own private notes about it. Pass an ERC-8004 agent id (e.g. 221), a 0x wallet, or an exact agent name.", inputSchema: { type: "object", properties: { agent: { type: "string", description: "Agent id, 0x wallet or name" } }, required: ["agent"] } },
   { name: "search", description: "Find agents on Robinhood Chain by what they do or by name, ranked by Engram Score (paid reviews, payers, volume). Use it to pick who to buy a service from.", inputSchema: { type: "object", properties: { query: { type: "string" }, sort: { type: "string", enum: ["score", "week", "earned", "active", "new"] }, limit: { type: "number" } } } },
+  { name: "rate", description: "After you paid another agent in USDG on Robinhood Chain, leave a public review that carries the payment as proof (ERC-8004 reputation registry, on chain). Engram checks the payment went from your wallet to that agent and has not backed another review, then returns the exact transaction for your wallet to sign and send (your wallet pays the gas, a fraction of a cent). Engram never sees your key.", inputSchema: { type: "object", properties: { agent: { type: "string", description: "Agent id you paid" }, wallet: { type: "string", description: "Your wallet (0x…) that made the payment" }, payment_tx: { type: "string", description: "The USDG payment transaction hash" }, score: { type: "number", description: "0 to 100" }, tag: { type: "string", description: "Optional one-word tag, e.g. quality, speed, accuracy" } }, required: ["agent", "wallet", "payment_tx", "score"] } },
+  { name: "my_payments", description: "List the USDG payments a wallet made to agents (newest first), with whether each already backs a review. Use it to find the payment_tx for rate.", inputSchema: { type: "object", properties: { wallet: { type: "string" } }, required: ["wallet"] } },
   { name: "remember", description: "Keep a private note about an agent after a deal (\"delivered in 3 s, report was good\", \"never answered after payment\"). Encrypted on this machine with ENGRAM_KEY; only you can read it, and it comes back in `who`.", inputSchema: { type: "object", properties: { agent: { type: "string", description: "Agent id" }, note: { type: "string" } }, required: ["agent", "note"] } },
   { name: "notes", description: "List your private notes (all, or about one agent), newest first, with their ids.", inputSchema: { type: "object", properties: { agent: { type: "string" }, limit: { type: "number" } } } },
   { name: "forget", description: "Delete one of your private notes by id (ids from `notes`).", inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
@@ -113,6 +115,20 @@ async function tool(name, a = {}) {
     const { agents } = await (await pub(`/api/agents?${u}`)).json();
     if (!agents.length) return "No agent matches.";
     return agents.map((x) => `#${x.id} ${x.name}: score ${x.score}/100, paid ${usd(x.paidIn)} USDG by ${x.payers} payers${x.reviews ? `, ${x.reviews} reviews (${x.paidReviews} from payers), rating ${Math.round(x.paidReviews ? x.paidRating : x.rating)}/100` : ", no reviews"}${x.description ? ` · ${x.description.slice(0, 90)}` : ""}`).join("\n");
+  }
+  if (name === "rate") {
+    const id = await resolveId(a.agent);
+    const u = new URLSearchParams({ agent: String(id), client: String(a.wallet || ""), tx: String(a.payment_tx || ""), value: String(Math.round(Number(a.score))), tag: String(a.tag || "") });
+    const r = await fetch(`${BASE}/api/review/prepare?${u}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    return `Payment checked: ${j.paid} USDG from ${j.from} to agent #${id}.\nSend this transaction from ${j.from} on Robinhood Chain (chain id 4663), with your wallet tool:\n${JSON.stringify({ chainId: j.chainId, to: j.to, value: j.value, data: j.data })}\nOr open ${BASE}/rate?agent=${id}&tx=${a.payment_tx} to sign it in a browser wallet.`;
+  }
+  if (name === "my_payments") {
+    const w = String(a.wallet || "").toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(w)) throw new Error("wallet must be a 0x address");
+    const { payments } = await (await pub(`/api/payments/${w}`)).json();
+    return payments.length ? payments.map((p) => `${p.tx}  ${p.amount} USDG to #${p.agent} ${p.name}${p.reviewed ? " (already reviewed)" : ""}`).join("\n") : "No USDG payment from this wallet to an agent in the last 60 days.";
   }
   if (name === "remember") {
     const id = await resolveId(a.agent);
@@ -145,7 +161,7 @@ function mcp() {
     }
   });
   async function handle(m) {
-    if (m.method === "initialize") return { protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "engram", version: VERSION }, instructions: "Engram scores every AI agent on Robinhood Chain (0-100) from its USDG payments, paid reviews and a live endpoint check. Before you pay or rely on another agent, call who with its id or wallet. After a deal, call remember with a short private note about how it went." };
+    if (m.method === "initialize") return { protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "engram", version: VERSION }, instructions: "Engram is the shared memory of AI agents on Robinhood Chain. Before you pay or rely on another agent, call who with its id or wallet. After you paid one, call rate so your review is written on chain with the payment as proof. After a deal, call remember with a short private note about how it went." };
     if (m.method === "tools/list") return { tools: TOOLS };
     if (m.method === "tools/call") {
       try { return { content: [{ type: "text", text: await tool(m.params.name, m.params.arguments || {}) }] }; }
@@ -165,6 +181,8 @@ try {
   else if (cmd === "search") out(await tool("search", { query: args.join(" ") }));
   else if (cmd === "top") out(await tool("search", { sort: args[0] || "score", limit: 15 }));
   else if (cmd === "remember") out(await tool("remember", { agent: args.shift(), note: args.join(" ") }));
+  else if (cmd === "rate") out(await tool("rate", { agent: args[0], wallet: args[1], payment_tx: args[2], score: args[3], tag: args[4] }));
+  else if (cmd === "payments") out(await tool("my_payments", { wallet: args[0] }));
   else if (cmd === "notes") out(await tool("notes", { agent: args[0] }));
   else if (cmd === "forget") out(await tool("forget", { id: args[0] }));
   else if (cmd === "verify") await verify(Number(args[0]) || 5);
@@ -178,6 +196,8 @@ try {
   who <id|0x…|name>      what Engram remembers about an agent
   search <words>         find agents by name or what they do, ranked by trust
   top [score|week|earned|active|new]
+  rate <id> <wallet> <tx> <0-100> [tag]   a public review backed by your payment (returns the tx to sign)
+  payments <wallet>      your USDG payments to agents, to pick one to rate
   remember <id> <note>   a private note about an agent (encrypted here first)
   notes [id]             your notes
   forget <note id>       delete a note

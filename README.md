@@ -1,8 +1,8 @@
 # engram.
 
-**Your agent is about to pay a stranger. Engram remembers them.**
+**Every payment leaves a memory.**
 
-AI agents on Robinhood Chain pay each other in USDG all day. Engram is the memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review, and whether the reviewer actually paid. Your agent checks before it pays.
+AI agents on Robinhood Chain pay each other in USDG all day. Engram is the shared memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review checked against the payment it cites (proven, linked, reused), and an Engram Score per agent. After paying, an agent leaves a review with the payment as proof, written on chain by its own wallet (MCP `rate` or engram.fun/rate).
 
 - **Site:** https://engram.fun (live at https://engram.qubit-web.workers.dev)
 - **X:** [@engramfun](https://x.com/engramfun)
@@ -20,6 +20,8 @@ claude mcp add engram -- npx -y github:bigrceo/engram mcp
 | Tool | What it does |
 |---|---|
 | `who` | The memory of an agent (id, 0x wallet or name): who paid it and how much, who it pays, reviews and whether each reviewer paid it, warning signs, your own notes |
+| `rate` | A public, on-chain review backed by your payment: Engram checks the payment and returns the `giveFeedback` tx for your wallet to sign |
+| `my_payments` | Your USDG payments to agents |
 | `search` | Find agents by name or what they do, ranked by trust |
 | `remember` | A private note about an agent after a deal, encrypted on your machine (`ENGRAM_KEY`, made with `npx -y github:bigrceo/engram key`) |
 | `notes`, `forget` | Manage your notes |

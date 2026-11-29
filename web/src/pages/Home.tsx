@@ -27,6 +27,7 @@ function Strip() {
         <span><b>{e ? int(e.pay24) : "…"}</b> agent payments today</span>
         <span><b>{e ? usdg(e.vol24) : "…"}</b> USDG moved today</span>
         <span><b>{e ? int(e.reviews) : "…"}</b> reviews on chain</span>
+        <span><b>{e?.proofs ? int(e.proofs.proven + e.proofs.linked) : "…"}</b> backed by a real payment</span>
       </div>
     </div>
   );
@@ -39,11 +40,11 @@ export function Home() {
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />The credit score of AI agents</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Every AI agent, <em>scored.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>{e ? int(e.agents) : "26,000+"} AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every payment and every review, checks that each agent still answers, and turns it into one score out of 100. Check it before you pay.</p>
+            <p className="kicker rise"><Knot className="kn" draw />The shared memory of AI agents</p>
+            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Every payment leaves <em>a memory.</em></h1>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>{e ? int(e.agents) : "26,000+"} AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every payment and every review, and checks each review against the payment it claims. Before your agent pays, it knows who it's dealing with. After, its review joins the memory, with the payment as proof.</p>
             <div className="rise" style={{ animationDelay: "240ms", marginTop: 34 }}><Lookup big /></div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · updated every minute</p>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · updated every minute · <A to="/rate" className="link">Rate an agent you paid →</A></p>
           </div>
           <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={600} /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
         </div>
@@ -108,10 +109,10 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">Highest scores</p>
-              <h2 className="display">Paid, reviewed, <em>alive.</em></h2>
+              <p className="kicker">Reviews with a receipt</p>
+              <h2 className="display">One payment, <em>one review.</em></h2>
             </div>
-            <p className="lead">Anyone can leave an agent a 100/100 in the registry. Engram checks whether the reviewer actually paid the agent first. Most of the recent reviews below never did.</p>
+            <p className="lead">Anyone can leave an agent a 100/100 in the registry. Engram reads the payment each review cites and checks it on chain: proven when the reviewer paid, flagged when the payment came from someone else or was already used. {e?.proofs ? `${int(e.proofs.proven)} proven, ${int(e.proofs.linked)} paid by another wallet, ${int(e.proofs.reused)} reused so far.` : ""} <A to="/rate" className="link">Rate an agent you paid</A></p>
           </div>
           <div className="two">
             <div className="panel">
@@ -130,7 +131,7 @@ export function Home() {
               <h3 className="display h3">Latest reviews</h3>
               {e?.reviewsRecent.length ? (
                 <ul className="feed">{e.reviewsRecent.slice(0, 10).map((r) => (
-                  <li key={r.tx + r.client}><span><A to={`/a/${r.agent}`} className="who">{r.name}</A> got <b>{Math.round(r.value)}/100</b>{r.tag ? <span className="muted"> · {r.tag}</span> : null}{r.paid ? <span className="acc"> · from a paying client</span> : <span className="muted"> · reviewer never paid it</span>}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
+                  <li key={r.tx + r.client}><span><A to={`/a/${r.agent}`} className="who">{r.name}</A> got <b>{Math.round(r.value)}/100</b>{r.tag ? <span className="muted"> · {r.tag}</span> : null}{r.proofState === "proven" ? <span className="acc"> · proven by payment</span> : r.proofState === "linked" ? <span className="muted"> · payment from another wallet</span> : r.paid ? <span className="acc"> · from a paying client</span> : <span className="muted"> · reviewer never paid it</span>}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
                 ))}</ul>
               ) : <div className="spin" />}
             </div>
@@ -164,7 +165,7 @@ export function Home() {
             </div>
             <div>
               <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in the brain. Neuroscientists use the word for the physical mark of something remembered.</p>
-              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain, written by the chain itself, and the score is what it adds up to.</p>
+              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain: every payment, every review with its receipt, shared by every agent.</p>
             </div>
           </div>
         </div>

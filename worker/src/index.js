@@ -3,7 +3,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { leafOf, levels, memoFor, memoFromCalldata, randomId, sha256hex } from "../../core/core.js";
 import SCHEMA from "../schema.sql";
-import { apply, tail, economy, list, resolve, profile, status, setTail, graph } from "./economy.js";
+import { apply, tail, economy, list, resolve, profile, status, setTail, graph, checkPayment, paymentsFrom } from "./economy.js";
+import { prepareReview } from "./review.js";
 import { operate } from "./operator.js";
 
 const RPCS = ["https://rpc.mainnet.chain.robinhood.com", "https://robinhood-rpc.publicnode.com"];
@@ -507,6 +508,17 @@ export default {
 async function route(req, env, url, p) {
   const M = req.method;
   if (p === "/api/agents") return json(await list(env, url));
+  let pm;
+  if ((pm = /^\/api\/payments\/(0x[0-9a-fA-F]{40})$/.exec(p))) return json(await paymentsFrom(env, pm[1].toLowerCase()));
+  if (p === "/api/review/prepare") {
+    const q = M === "POST" ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
+    const agentId = Number(String(q.agent || "").replace(/^#/, "")), client = String(q.client || "").toLowerCase(), tx = String(q.tx || "").toLowerCase(), value = Number(q.value);
+    if (!Number.isInteger(agentId) || !/^0x[0-9a-f]{40}$/.test(client) || !/^0x[0-9a-f]{64}$/.test(tx)) return err("agent (id), client (your wallet) and tx (the payment) are required");
+    if (!Number.isInteger(value) || value < 0 || value > 100) return err("value must be a whole number from 0 to 100");
+    const c = await checkPayment(env, agentId, client, tx);
+    if (c.error) return err(c.error);
+    return json(await prepareReview({ agentId, client, tx, value, tag: String(q.tag || "").slice(0, 32), to: c.to, amount: c.amount }));
+  }
   let am;
   if ((am = /^\/api\/agent\/([^/]{1,64})(\/memory)?$/.exec(p))) {
     const id = await resolve(env, decodeURIComponent(am[1]));

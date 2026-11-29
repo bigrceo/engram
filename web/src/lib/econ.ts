@@ -8,7 +8,8 @@ export type Economy = {
   recent: Payment[];
   earners: (AgentLite & { score: number; in7: number; paidIn: number; payers: number; rating: number | null; reviews: number })[];
   trusted: (AgentLite & { score: number; trust: number; paidIn: number; payers: number; paidReviews: number; paidRating: number | null; rating: number | null; reviews: number })[];
-  reviewsRecent: { agent: number; name: string; client: string; value: number; tag: string; at: number; tx: string; paid: boolean }[];
+  reviewsRecent: { agent: number; name: string; client: string; value: number; tag: string; at: number; tx: string; paid: boolean; proofState: string | null }[];
+  proofs?: { proven: number; linked: number; reused: number };
   newest: (AgentLite & { at: number })[];
 };
 export type Listed = AgentLite & { score: number; alive: boolean | null; at: number; paidIn: number; paidOut: number; in7: number; payers: number; payees: number; reviews: number; rating: number | null; paidReviews: number; paidRating: number | null; lastAt: number | null; trust: number };
@@ -18,7 +19,7 @@ export type Profile = {
   payers: { address: string; agent: number | null; name: string | null; amount: number; n: number; last: number }[];
   payees: { address: string; agent: number | null; name: string | null; amount: number; n: number; last: number }[];
   payments: { tx: string; at: number; amount: number; dir: "in" | "out"; other: { agent: number | null; name: string | null; address: string } }[];
-  reviews: { client: string; idx: number; value: number; tag1: string; tag2: string; uri: string; at: number; tx: string; revoked: boolean; client_agent: number | null; client_name: string | null; paid: boolean }[];
+  reviews: { client: string; idx: number; value: number; tag1: string; tag2: string; uri: string; at: number; tx: string; revoked: boolean; client_agent: number | null; client_name: string | null; paid: boolean; proof: string | null; proofState: string | null }[];
   reviewsGiven: number; flags: string[]; memory: string;
 };
 

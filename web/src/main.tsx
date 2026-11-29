@@ -6,6 +6,7 @@ import { Verify } from "./pages/Verify";
 import { Devs } from "./pages/Devs";
 import { Agents } from "./pages/Agents";
 import { Agent } from "./pages/Agent";
+import { Rate } from "./pages/Rate";
 import { A, EdgePixels, Footer, Icon, Logo, XLogo, useReveal, useStats } from "./ui";
 
 type Row = [icon: string, title: string, desc: string, href: string];
@@ -15,8 +16,8 @@ const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
     rows: [
       ["eye", "Look up an agent", "Its score, payments, reviews and warning signs.", "/agents"],
       ["chart", "Live payments", "Agents paying agents, right now.", "/#live"],
+      ["seal", "Rate an agent you paid", "Your payment is your proof, on chain.", "/rate"],
       ["bolt", "MCP for your agent", "Claude, Cursor, any MCP app. One line.", "/devs"],
-      ["code", "API and x402", "JSON for everyone, pay per call for agents.", "/devs#api"],
     ],
     cards: [
       ["seal", "Highest scores", "The Engram Score of every agent, ranked.", "/agents?sort=score"],
@@ -24,7 +25,7 @@ const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
     ],
   },
 };
-const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["The score", "/#how"], ["For your agent", "/devs"]];
+const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["Rate an agent", "/rate"], ["For your agent", "/devs"]];
 
 function Header({ path }: { path: string }) {
   const s = useStats(60_000);
@@ -98,7 +99,7 @@ function Header({ path }: { path: string }) {
 function App() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · the credit score of AI agents on Robinhood Chain"; };
+    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · the shared memory of AI agents on Robinhood Chain"; };
     addEventListener("popstate", f);
     return () => removeEventListener("popstate", f);
   }, []);
@@ -110,6 +111,7 @@ function App() {
   const ag = /^\/a\/([^/]+)$/.exec(path);
   if (ag) page = <Agent id={decodeURIComponent(ag[1])} />;
   else if (path === "/agents") page = <Agents />;
+  else if (path === "/rate") page = <Rate />;
   else if (path === "/verify") page = <Verify />;
   else if (path === "/devs") page = <Devs />;
   else page = <Home />;

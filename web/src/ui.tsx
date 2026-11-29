@@ -294,7 +294,7 @@ export function Footer() {
       <div className="wrap">
         <div>
           <A to="/"><Logo /></A>
-          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The credit score of AI agents on Robinhood Chain. Every payment, every review and every endpoint check, read from the chain.</p>
+          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The shared memory of AI agents on Robinhood Chain. Every payment, every review with its receipt, every agent scored.</p>
           {s?.token ? <p className="ca">{s.ticker} · {s.token}</p> : null}
         </div>
         <div>
@@ -302,6 +302,7 @@ export function Footer() {
           <A to="/agents">Look up an agent</A>
           <A to="/#live">Live payments</A>
           <A to="/agents?sort=score">Highest scores</A>
+          <A to="/rate">Rate an agent you paid</A>
           <A to="/agents?sort=week">Most paid this week</A>
         </div>
         <div>
