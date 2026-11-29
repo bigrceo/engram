@@ -163,7 +163,7 @@ main { position: relative; z-index: 1; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 34px; }
 .cta-note { margin-top: 16px; font-size: 14px; color: var(--muted); }
 .core { position: relative; height: 600px; margin-right: -40px; }
-@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; min-height: 0; } .core { height: 380px; margin: 0 -16px; } .hero { padding-top: 104px; } }
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; min-height: 0; } .core { height: 380px; margin: 0 -16px; } .hero { padding-top: 76px; } }
 .knot-px { display: inline-block; }
 .kicker .kn { width: 30px; height: 14px; }
 @keyframes px-in { from { opacity: 0; transform: translateY(-2px); } }
@@ -453,13 +453,9 @@ svg.face { padding: 3px; }
 .coral-band .tokenrow { border-color: rgba(5,5,5,.2); }
 .coral-band .tokenrow .acc { color: #f1e9e1 !important; }
 
-body[data-page="home"] .nav:not(.glass):not(.solid) .nav-links a, body[data-page="home"] .nav:not(.glass):not(.solid) .nav-links button, body[data-page="home"] .nav:not(.glass):not(.solid) .brand { color: #050505; }
-body[data-page="home"] .nav:not(.glass):not(.solid) .brand .knot-px rect, body[data-page="home"] .nav:not(.glass):not(.solid) .brand .dot { fill: #050505; color: #050505; }
-body[data-page="home"] .nav:not(.glass):not(.solid) .btn.red { background: #050505; color: #ff7657; }
-body[data-page="home"] .nav:not(.glass):not(.solid) .nav-x { color: #050505; }
 .hero.coral .pulse, .hero.coral .pulse::after { background: #050505; }
 
 /* hero: tighter top, no forced height gap under the nav */
-.hero { padding-top: 104px; }
+.hero { padding-top: 76px; }
 .hero-grid { min-height: 0; align-items: center; }
 .core { height: 560px; }
