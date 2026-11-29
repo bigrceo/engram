@@ -314,7 +314,7 @@ export function Footer() {
         </div>
         <div>
           <h5>{s?.ticker ?? "$ENGRAM"}</h5>
-          <A to="https://x.com/engramfun">X</A>
+          <A to="https://x.com/engramlayer">X</A>
           <A to="/verify">Verify the seals</A>
           {s?.buy ? <A to={s.buy}>Buy {s.ticker}</A> : null}
         </div>

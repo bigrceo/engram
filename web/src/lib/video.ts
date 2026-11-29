@@ -71,7 +71,7 @@ const usd = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.
 export function frame(ctx: CanvasRenderingContext2D, t: number) {
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   logo(ctx, 80, 74, 4.4);
-  ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("engram.fun", 1000, 104); ctx.textAlign = "left";
+  ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("engramlayer.xyz", 1000, 104); ctx.textAlign = "left";
   if (t < 3.2) {
     // hook: readable on frame 1
     sphere(ctx, 820, 830, 210, t, 0.8);
@@ -122,6 +122,6 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
     ctx.font = D(92); ctx.fillStyle = C.ink; ctx.fillText("One MCP line.", 74, 360);
     ctx.fillStyle = "#0c0c0c"; ctx.fillRect(74, 420, 932, 84); ctx.strokeStyle = "rgba(255,118,87,0.8)"; ctx.lineWidth = 2; ctx.strokeRect(75, 421, 930, 82);
     ctx.font = '500 25px ui-monospace, Menlo, monospace'; ctx.fillStyle = C.ink; ctx.fillText("claude mcp add engram -- npx -y github:bigrceo/engram mcp", 98, 472);
-    ctx.fillStyle = C.acc; ctx.font = D(72); ctx.fillText("engram.fun", 74, 620);
+    ctx.fillStyle = C.acc; ctx.font = D(72); ctx.fillText("engramlayer.xyz", 74, 620);
   }
 }

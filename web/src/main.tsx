@@ -66,7 +66,7 @@ function Header({ path }: { path: string }) {
           </div>
           <div className="nav-right">
             {s?.token ? <button className="nav-ca" title="Copy contract address" onClick={() => { navigator.clipboard?.writeText(s.token!); setOk(true); setTimeout(() => setOk(false), 1200); }}>{s.ticker} <span>{ok ? "copied" : `${s.token.slice(0, 6)}…${s.token.slice(-4)}`}</span></button> : null}
-            <a className="nav-x" href="https://x.com/engramfun" target="_blank" rel="noreferrer" aria-label="Engram on X"><XLogo /></a>
+            <a className="nav-x" href="https://x.com/engramlayer" target="_blank" rel="noreferrer" aria-label="Engram on X"><XLogo /></a>
             <A to="/agents" className="btn red sm">Look up an agent</A>
             <button type="button" className={`nav-burger ${mob ? "x" : ""}`} aria-label="Menu" onClick={() => setMob((x) => !x)}><i /><i /></button>
           </div>

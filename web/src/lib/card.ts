@@ -138,7 +138,7 @@ export async function drawOg(r: Report): Promise<HTMLCanvasElement> {
   const P = core(ctx, 905, 330, 205, seedOf(r));
   themeTags(ctx, r, P, 905, 330, 205, 17, [660, 1180]);
   logo(ctx, 64, 56, 3.4);
-  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"'; ctx.fillText("engram.fun", 1140, 78); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"'; ctx.fillText("engramlayer.xyz", 1140, 78); ctx.textAlign = "left";
   kicker(ctx, who(r), 66, 176, 15);
   const [l1, l2] = titleLines(r.title);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
@@ -162,7 +162,7 @@ export async function drawTall(r: Report): Promise<HTMLCanvasElement> {
   const ctx = cv.getContext("2d")!;
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 1080, 1350);
   logo(ctx, 76, 72, 4.2);
-  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 25px "Geist"'; ctx.fillText("engram.fun", 1004, 100); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillStyle = C.ink2; ctx.font = '500 25px "Geist"'; ctx.fillText("engramlayer.xyz", 1004, 100); ctx.textAlign = "left";
   kicker(ctx, who(r), 78, 220, 20);
   const [l1, l2] = titleLines(r.title);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
@@ -216,7 +216,7 @@ export async function drawSiteOg(): Promise<HTMLCanvasElement> {
   ctx.fillStyle = C.acc; ctx.fillText("for AI agents.", 60, 448);
   ctx.fillStyle = C.ink2; ctx.font = '500 20px "Geist"'; ctx.fillText("Your agent remembers every agent before it pays.", 64, 540);
   ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"';
-  ctx.textAlign = "right"; ctx.fillText("engram.fun", 1140, 82); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.fillText("engramlayer.xyz", 1140, 82); ctx.textAlign = "left";
   return cv;
 }
 

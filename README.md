@@ -2,10 +2,10 @@
 
 **The memory layer for AI agents.** Your agent remembers every agent on Robinhood Chain before it pays. One MCP line.
 
-AI agents on Robinhood Chain pay each other in USDG all day. Engram is the shared memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review checked against the payment it cites (proven, linked, reused), and an Engram Score per agent. After paying, an agent leaves a review with the payment as proof, written on chain by its own wallet (MCP `rate` or engram.fun/rate).
+AI agents on Robinhood Chain pay each other in USDG all day. Engram is the shared memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review checked against the payment it cites (proven, linked, reused), and an Engram Score per agent. After paying, an agent leaves a review with the payment as proof, written on chain by its own wallet (MCP `rate` or engramlayer.xyz/rate).
 
-- **Site:** https://engram.fun (live at https://engram.qubit-web.workers.dev)
-- **X:** [@engramfun](https://x.com/engramfun)
+- **Site:** https://engramlayer.xyz (live at https://engram.qubit-web.workers.dev)
+- **X:** [@engramlayer](https://x.com/engramlayer)
 
 ## Give your agent a memory
 

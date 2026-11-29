@@ -228,7 +228,7 @@ async function stats(env) {
   const frac = (now - nyMidnightOf(now)) / DAY;
   const blend = async (k) => Math.round((await n(k + d)) + (await n(k + y)) * Math.max(0, 1 - frac));
   return {
-    now, operator: env.OPERATOR || null, token: env.TOKEN || null, ticker: env.TICKER || "$ENGRAM", buy: env.BUY_URL || null, x: env.X_URL || "https://x.com/engramfun",
+    now, operator: env.OPERATOR || null, token: env.TOKEN || null, ticker: env.TICKER || "$ENGRAM", buy: env.BUY_URL || null, x: env.X_URL || "https://x.com/engramlayer",
     people: await n("vaults"), memories: await n("items"), savedToday: await blend("saved:"), readsToday: await blend("reads:"), readCallsToday: await blend("readcalls:"),
     apps: apps.results.map((r) => ({ app: r.k.split(":")[2], n: r.n })),
     week: { id: wk.id, start: wk.start, end: wk.end, points: await n("wpts:" + wk.id), earners: await n("earners:" + wk.id) },

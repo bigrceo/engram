@@ -158,7 +158,7 @@ function endLoop(line: string, d: number): Shot {
     scramble(c, "engram.", cx, cy + 110, clamp(k * 2 - 0.3), 120, fg, "center");
     c.font = '500 40px "Geist"'; c.fillStyle = "rgba(241,233,225,0.75)"; c.textAlign = "center";
     if (k > 0.45) c.fillText(line, cx, 930);
-    c.font = '600 32px "Geist"'; c.fillStyle = COL.coral; if (k > 0.6) c.fillText("engram.fun", cx, 990);
+    c.font = '600 32px "Geist"'; c.fillStyle = COL.coral; if (k > 0.6) c.fillText("engramlayer.xyz", cx, 990);
     c.textAlign = "left";
   } };
 }
