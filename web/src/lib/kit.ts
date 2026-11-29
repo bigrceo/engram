@@ -43,14 +43,13 @@ export async function drawKit(kind: string): Promise<HTMLCanvasElement> {
     const knotAt = (cx: number, cy: number, cell: number, col: string) => { ctx.fillStyle = col; KNOT.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && ctx.fillRect(cx + (i - 7.5) * cell + 1.5, cy + (j - 3.5) * cell + 1.5, cell - 3, cell - 3))); };
     if (isAv) { knotAt(400, 400, 42, "#050505"); return cv; }
     ctx.fillStyle = "#050505";
-    ctx.font = '600 20px "Geist"'; ctx.fillText("MCP  ·  ROBINHOOD CHAIN", 470, 118);
-    ctx.font = D(96); ctx.fillText("The memory layer", 460, 222); ctx.fillText("for AI agents.", 460, 322);
+    ctx.font = D(96); ctx.fillText("The memory layer", 460, 200); ctx.fillText("for AI agents.", 460, 300);
+    ctx.font = '500 30px "Geist"'; ctx.fillText("on Robinhood Chain", 468, 362);
     // two agents and the thread between them, a bone coin on its way
     const a = [1110, 420], b = [1400, 420];
     knotAt(a[0], a[1], 12, "#050505"); knotAt(b[0], b[1], 12, "#050505");
     for (let i = 0; i <= 24; i++) { const q = i / 24; const x = a[0] + 90 + (b[0] - a[0] - 180) * q, y = a[1] - 20 - Math.sin(q * Math.PI) * 70; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 9, 9); }
     ctx.fillStyle = "#f1e9e1"; const q = 0.4; ctx.fillRect(a[0] + 90 + (b[0] - a[0] - 180) * q - 13, a[1] - 20 - Math.sin(q * Math.PI) * 70 - 13, 26, 26);
-    ctx.fillStyle = "#050505"; ctx.font = '600 22px "Geist"'; ctx.fillText("engramlayer.xyz", 470, 420);
     return cv;
   }
   if (kind === "banner") {
