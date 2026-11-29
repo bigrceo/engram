@@ -95,7 +95,7 @@ export function Agent({ id }: { id: string }) {
           </div>
           <div className="panel">
             <h3 className="display h3">Badge</h3>
-            <img src={`/badge/${a.id}.svg`} alt="Engram Score badge" height={28} />
+            <img src={`${(window as unknown as { __api?: string }).__api || ""}/badge/${a.id}.svg`} alt="Engram Score badge" height={28} />
             <div className="code small-code" style={{ marginTop: 12 }}>{`<a href="${location.origin}/a/${a.id}"><img src="${location.origin}/badge/${a.id}.svg" alt="Engram Score"></a>`}</div>
           </div>
           {a.services.length ? (

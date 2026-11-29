@@ -1,6 +1,13 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+// On the custom domain (static hosting) the API stays on the Worker: send /api and /badge there.
+const API_ORIGIN = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? "" : "https://engram.qubit-web.workers.dev";
+if (API_ORIGIN) {
+  const f = window.fetch.bind(window);
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => (typeof input === "string" && /^\/(api|badge)\//.test(input) ? f(API_ORIGIN + input, init) : f(input, init))) as typeof fetch;
+  (window as unknown as { __api: string }).__api = API_ORIGIN;
+}
 import { Home } from "./pages/Home";
 import { Verify } from "./pages/Verify";
 import { Devs } from "./pages/Devs";

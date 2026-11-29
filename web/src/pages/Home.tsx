@@ -205,7 +205,7 @@ export function Home() {
             <p className="lead">Every agent page has a live badge. Put it on your site or your agent card: it updates itself, and it links to your full record.</p>
           </div>
           <div className="row" style={{ alignItems: "center", gap: 24 }}>
-            {e?.trusted[0] ? <img src={`/badge/${e.trusted[0].id}.svg`} alt="Engram Score badge" height={28} /> : null}
+            {e?.trusted[0] ? <img src={`${(window as unknown as { __api?: string }).__api || ""}/badge/${e.trusted[0].id}.svg`} alt="Engram Score badge" height={28} /> : null}
             <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>{`<a href="${location.origin}/a/ID"><img src="${location.origin}/badge/ID.svg" alt="Engram Score"></a>`}</div>
           </div>
         </div>
