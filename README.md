@@ -1,6 +1,6 @@
 # engram.
 
-**Every payment leaves a memory.**
+**The memory layer for AI agents.** Your agent remembers every agent on Robinhood Chain before it pays. One MCP line.
 
 AI agents on Robinhood Chain pay each other in USDG all day. Engram is the shared memory of that economy: every agent in the official ERC-8004 registry, every USDG payment to or from one, every review checked against the payment it cites (proven, linked, reused), and an Engram Score per agent. After paying, an agent leaves a review with the payment as proof, written on chain by its own wallet (MCP `rate` or engram.fun/rate).
 
@@ -27,6 +27,10 @@ claude mcp add engram -- npx -y github:bigrceo/engram mcp
 | `notes`, `forget` | Manage your notes |
 
 From a terminal: `npx -y github:bigrceo/engram who 221`, `… top week`, `… search "market data"`, `… status`.
+
+## $ENGRAM
+
+The MCP and the API are free up to 200 calls a day per caller. Beyond that, calls are paid per use in USDG over x402 (`/api/v1/agent/:id`, 0.001 USDG). Those payments buy back $ENGRAM and burn it: `ops/buyback.mjs` (dry run by default, `GO=1` to send; needs TOKEN, USDG and a little gas on the operator wallet, and $ENGRAM paired with USDG on Pons). No yield is promised to holders.
 
 ## API
 

@@ -14,6 +14,7 @@ const CAP_MEM_DAY = 25;
 const PTS = { memory: 1, day: 5, referral: 50, welcome: 25 };
 const APPS = ["chatgpt", "claude", "gemini", "claude-desktop", "cursor", "mcp", "web", "chat", "api"];
 const PRICE_USDG = "1000"; // 0.001 USDG per agent API call
+const FREE_PER_DAY = 200; // free MCP/API calls per caller per day; beyond: x402
 
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store", ...h } });
 const err = (m, s = 400) => json({ error: m }, s);
@@ -368,6 +369,15 @@ export class Store extends DurableObject {
         return json(statsMemo.body);
       }
       if (url.pathname === "/api/graph") return json(await graph(env));
+      if (url.pathname === "/internal/quota") {
+        // in memory only (no storage writes): a soft daily limit per caller
+        const day = new Date().toISOString().slice(0, 10), k = day + ":" + (url.searchParams.get("who") || "?");
+        if (!this.quota || this.quota.day !== day) this.quota = { day, m: new Map() };
+        const n = (this.quota.m.get(k) || 0) + 1;
+        this.quota.m.set(k, n);
+        return json({ used: n, limit: FREE_PER_DAY });
+      }
+      if (url.pathname === "/internal/x402") return json({ paid: await ctr(env, "x402") });
       if (url.pathname === "/api/economy") {
         if (Date.now() - econMemo.at > 10_000) econMemo = { at: Date.now(), body: { ...(await economy(env)), tail: (await this.ctx.storage.get("lastTail")) || null } };
         return json(econMemo.body);
@@ -441,6 +451,7 @@ function badgeSvg(score, name) {
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+const withCors = (r) => { r = new Response(r.body, r); for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v); return r; };
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -484,6 +495,26 @@ export default {
           .transform(new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } }));
       }
       if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
+      if (p === "/api/token") {
+        const r = await cached("token", 60_000, async () => {
+          let burned = 0;
+          if (env.TOKEN) {
+            try { const b = await rpc("eth_call", [{ to: env.TOKEN, data: "0x70a08231" + "000000000000000000000000000000000000000000000000000000000000dead" }, "latest"]); burned = Number(BigInt(b)) / 1e18; } catch {}
+          }
+          const x = await (await store(env).fetch("https://do/internal/x402")).json().catch(() => ({ paid: 0 }));
+          return json({ token: env.TOKEN || null, ticker: env.TICKER || "$ENGRAM", burned, paidCalls: x.paid || 0, freePerDay: FREE_PER_DAY, pricePerCall: Number(PRICE_USDG) / 1e6 }, 200, { "cache-control": "public, max-age=60" });
+        });
+        return withCors(r);
+      }
+      // Free daily quota for the MCP / API (pages of this site don't count). Beyond it: pay per call over x402.
+      if (req.method === "GET" && /^\/api\/(agent\/|agents$|payments\/|review\/prepare$)/.test(p) && req.headers.get("sec-fetch-site") !== "same-origin") {
+        const who = await sha256hex("q:" + (req.headers.get("cf-connecting-ip") || "?"));
+        const q = await (await store(env).fetch(`https://do/internal/quota?who=${who.slice(0, 24)}`)).json().catch(() => ({ used: 0, limit: FREE_PER_DAY }));
+        if (q.used > q.limit) {
+          const m2 = /^\/api\/agent\/([^/]+)/.exec(p);
+          return withCors(json({ error: `Free quota of ${q.limit} calls a day used. Pay per call (0.001 USDG over x402) at ${url.origin}/api/v1/agent/${m2 ? m2[1] : ":id"}, or come back tomorrow.`, quota: q, paid: `${url.origin}/api/v1/agent/${m2 ? m2[1] : ":id"}` }, 402));
+        }
+      }
       let r;
       if (p === "/api/chain/payouts") r = await chainPayouts(env);
       else if (req.method === "GET" && p === "/api/graph") r = await cached(p, 60_000, () => store(env).fetch(req));

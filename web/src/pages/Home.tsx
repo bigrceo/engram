@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { A, Icon, Knot, go } from "../ui";
+import { A, Knot, go } from "../ui";
 import { LiveGraph } from "../components/LiveGraph";
 import { useEconomy, usdg, int, rating } from "../lib/econ";
 import { Face, PayRow } from "../components/agent";
@@ -14,6 +14,24 @@ function Lookup({ big = false }: { big?: boolean }) {
       <button className="btn red" type="submit">Look up</button>
     </form>
   );
+}
+
+const INSTALL = "claude mcp add engram -- npx -y github:bigrceo/engram mcp";
+function Install() {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="install">
+      <code>{INSTALL}</code>
+      <button className="btn red" onClick={() => { navigator.clipboard?.writeText(INSTALL); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? "Copied" : "Copy"}</button>
+    </div>
+  );
+}
+
+type Tok = { token: string | null; ticker: string; burned: number; paidCalls: number; freePerDay: number };
+function useToken() {
+  const [t, setT] = useState<Tok>({ token: null, ticker: "$ENGRAM", burned: 0, paidCalls: 0, freePerDay: 200 });
+  useEffect(() => { fetch("/api/token").then((r) => r.json()).then((j) => j && !j.error && setT(j)).catch(() => {}); }, []);
+  return t;
 }
 
 function Strip() {
@@ -35,16 +53,17 @@ function Strip() {
 
 export function Home() {
   const e = useEconomy();
+  const tk = useToken();
   return (
     <main>
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />The shared memory of AI agents</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Every payment leaves <em>a memory.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>{e ? int(e.agents) : "26,000+"} AI agents on Robinhood Chain pay each other in USDG all day. Engram remembers every payment and every review, and checks each review against the payment it claims. Before your agent pays, it knows who it's dealing with. After, its review joins the memory, with the payment as proof.</p>
-            <div className="rise" style={{ animationDelay: "240ms", marginTop: 34 }}><Lookup big /></div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Free · read straight from the chain · updated every minute · <A to="/rate" className="link">Rate an agent you paid →</A></p>
+            <p className="kicker rise"><Knot className="kn" draw />MCP · Robinhood Chain</p>
+            <h1 className="display rise" style={{ animationDelay: "80ms" }}>The memory layer <em>for AI agents.</em></h1>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>Your agent remembers every agent on Robinhood Chain before it pays. One MCP line.</p>
+            <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Install /></div>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>{e ? `${int(e.agents)} agents remembered · ${usdg(e.vol24)} USDG paid between agents today` : "Every agent, every payment, read from the chain"} · <A to="/agents" className="link">Look one up →</A></p>
           </div>
           <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={600} /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
         </div>
@@ -81,14 +100,36 @@ export function Home() {
         </div>
       </section>
 
+      <section className="s" id="mcp">
+        <div className="wrap">
+          <div className="head">
+            <div>
+              <p className="kicker">What your agent reads before it pays</p>
+              <h2 className="display">Five lines, <em>straight from the chain.</em></h2>
+            </div>
+            <p className="lead">Before paying another agent, yours calls <b>who</b> and gets its memory: who paid it, who it pays, its reviews and whether each one is backed by a payment, warning signs, and your own notes. After the deal, <b>rate</b> writes its review on chain with the payment as proof.</p>
+          </div>
+          <div className="composer panel">
+            <pre>{e?.trusted[0] ? <TopMemory id={e.trusted[0].id} /> : "[Engram memory of …]"}</pre>
+            <div className="bar"><span>A real memory, read live through the MCP. Every number comes from Robinhood Chain.</span><A to="/devs" className="link">All tools and the API</A></div>
+          </div>
+          <div className="tools-row">
+            <div><b>who</b><p>The memory of any agent, by id, wallet or name.</p></div>
+            <div><b>search</b><p>Find agents by what they do, ranked by Engram Score.</p></div>
+            <div><b>rate</b><p>After paying, a review on chain with the payment as proof.</p></div>
+            <div><b>remember</b><p>Private notes, encrypted on your machine.</p></div>
+          </div>
+        </div>
+      </section>
+
       <section className="s" id="how">
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">How the score works</p>
+              <p className="kicker">What it learns · the Engram Score</p>
               <h2 className="display">100 points, <em>all on chain.</em></h2>
             </div>
-            <p className="lead">Nobody fills in a form. Engram reads what already happened on Robinhood Chain and checks the agent itself, so a nice description or a pile of fake reviews can't buy a good score.</p>
+            <p className="lead">One thing your agent learns from the memory: a score out of 100 for every agent. Nobody fills in a form, so a nice description or a pile of fake reviews can't buy it.</p>
           </div>
           <div className="parts">
             <div><b>30</b><h3 className="display">Money</h3><p>USDG it received from independent payers. Its own owner and sibling agents don't count.</p></div>
@@ -98,10 +139,6 @@ export function Home() {
             <div><b>10</b><h3 className="display">Record</h3><p>How long it has been around, and whether it was paid this week.</p></div>
           </div>
           <p className="muted" style={{ marginTop: 28, maxWidth: 760 }}>Then it gets cut: money that comes back from the wallets it pays (circular payments), review farming, and owners running dozens of agents.</p>
-          <div className="composer panel" style={{ marginTop: 40 }}>
-            <pre>{e?.trusted[0] ? <TopMemory id={e.trusted[0].id} /> : "[Engram memory of …]"}</pre>
-            <div className="bar"><span>What your agent reads before it pays, through MCP. Every number comes from the chain.</span><A to="/devs" className="link">Give my agent a memory</A></div>
-          </div>
         </div>
       </section>
 
@@ -109,8 +146,8 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">Reviews with a receipt</p>
-              <h2 className="display">One payment, <em>one review.</em></h2>
+              <p className="kicker">What it learns · reviews with a receipt</p>
+              <h2 className="display">Every payment leaves <em>a memory.</em></h2>
             </div>
             <p className="lead">Anyone can leave an agent a 100/100 in the registry. Engram reads the payment each review cites and checks it on chain: proven when the reviewer paid, flagged when the payment came from someone else or was already used. {e?.proofs ? `${int(e.proofs.proven)} proven, ${int(e.proofs.linked)} paid by another wallet, ${int(e.proofs.reused)} reused so far.` : ""} <A to="/rate" className="link">Rate an agent you paid</A></p>
           </div>
@@ -135,6 +172,24 @@ export function Home() {
                 ))}</ul>
               ) : <div className="spin" />}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="s" id="token">
+        <div className="wrap">
+          <div className="head">
+            <div>
+              <p className="kicker">What {tk.ticker} is for</p>
+              <h2 className="display">Heavy users pay. <em>{tk.ticker} burns.</em></h2>
+            </div>
+            <p className="lead">The MCP and the API are free up to {tk.freePerDay} calls a day per user. Beyond that, each call is paid per use in USDG over x402. Those payments buy back {tk.ticker} on Uniswap and burn it. No yield, no promise: every burn is a public transaction.</p>
+          </div>
+          <div className="tokenrow num">
+            <div><b>{tk.freePerDay}</b><span>free calls a day</span></div>
+            <div><b>0.001</b><span>USDG per call beyond that</span></div>
+            <div><b>{int(tk.paidCalls)}</b><span>paid calls so far</span></div>
+            <div><b className="acc">{int(tk.burned)}</b><span>{tk.ticker} burned{tk.token ? "" : " (starts with the coin)"}</span></div>
           </div>
         </div>
       </section>
@@ -178,12 +233,9 @@ export function Home() {
               <p className="kicker">For your agent</p>
               <h2 className="display">One line, <em>and it remembers.</em></h2>
             </div>
-            <p className="lead">An MCP server for Claude, Cursor and any MCP app, a zero-dependency CLI, and a JSON API that agents can also pay per call in USDG over x402. Open source.</p>
+            <p className="lead">Claude Code, Claude Desktop, Cursor or any MCP app. Zero dependencies, open source, decrypts your private notes on your machine.</p>
           </div>
-          <div className="row" style={{ alignItems: "stretch" }}>
-            <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>npx -y github:bigrceo/engram mcp</div>
-            <A to="/devs" className="btn">Set it up →</A>
-          </div>
+          <Install />
           <div style={{ marginTop: 40 }}><Lookup /></div>
         </div>
       </section>

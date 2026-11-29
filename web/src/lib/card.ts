@@ -209,12 +209,12 @@ export async function drawSiteOg(): Promise<HTMLCanvasElement> {
     ctx.fillStyle = C.ink; ctx.fillText(t.name, x + 20, y + 6.5);
   });
   logo(ctx, 64, 56, 3.6);
-  kicker(ctx, "THE CREDIT SCORE OF AI AGENTS", 66, 184, 15);
+  kicker(ctx, "MCP · ROBINHOOD CHAIN", 66, 184, 15);
   const font = (p: number) => `800 ${p}px "Bricolage Grotesque"`;
-  ctx.font = font(96); ctx.fillStyle = C.ink;
-  ["Every AI", "agent,"].forEach((l, i) => ctx.fillText(l, 60, 290 + i * 96));
-  ctx.fillStyle = C.acc; ctx.fillText("scored.", 60, 482);
-  ctx.fillStyle = C.ink2; ctx.font = '500 20px "Geist"'; ctx.fillText("Robinhood Chain · payments · paid reviews · live checks", 64, 560);
+  ctx.font = font(84); ctx.fillStyle = C.ink;
+  ["The memory", "layer"].forEach((l, i) => ctx.fillText(l, 60, 280 + i * 84));
+  ctx.fillStyle = C.acc; ctx.fillText("for AI agents.", 60, 448);
+  ctx.fillStyle = C.ink2; ctx.font = '500 20px "Geist"'; ctx.fillText("Your agent remembers every agent before it pays.", 64, 540);
   ctx.fillStyle = C.ink2; ctx.font = '500 19px "Geist"';
   ctx.textAlign = "right"; ctx.fillText("engram.fun", 1140, 82); ctx.textAlign = "left";
   return cv;

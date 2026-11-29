@@ -416,3 +416,21 @@ svg.face { padding: 3px; }
 .score-parts .sp b { text-align: right; font-weight: 600; color: var(--ink); }
 .score-parts .sp b small { color: var(--muted-2); font-weight: 500; }
 @media (max-width: 760px) { .scorebox { grid-template-columns: 1fr; gap: 20px; } .score-parts .sp { grid-template-columns: 96px 1fr 56px; } }
+
+/* install line + tools + token */
+.install { display: flex; gap: 10px; align-items: stretch; max-width: 640px; }
+.install code { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 18px; height: 58px; border-radius: 999px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px var(--line-2); font: 500 14px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.install code::-webkit-scrollbar { display: none; }
+.install .btn { height: 58px; }
+@media (max-width: 520px) { .install { flex-direction: column; } .install code { height: 52px; font-size: 12.5px; } }
+.tools-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 36px; }
+.tools-row > div { border-top: 1px solid var(--line-2); padding-top: 18px; }
+.tools-row b { font-family: var(--display); font-size: 26px; letter-spacing: -0.03em; color: var(--acc); }
+.tools-row p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+@media (max-width: 860px) { .tools-row { grid-template-columns: 1fr 1fr; } }
+.tokenrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 30px 0; }
+.tokenrow b { display: block; font-family: var(--display); font-size: clamp(40px, 5vw, 64px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.tokenrow span { display: block; margin-top: 10px; color: var(--muted); font-size: 14.5px; }
+@media (max-width: 760px) { .tokenrow { grid-template-columns: 1fr 1fr; } }
+.hero-grid > * { min-width: 0; }
+@media (max-width: 520px) { .install code { height: auto; padding: 14px 16px; border-radius: 16px; white-space: normal; word-break: break-all; line-height: 1.5; } }

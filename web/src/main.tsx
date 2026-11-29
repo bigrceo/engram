@@ -99,7 +99,7 @@ function Header({ path }: { path: string }) {
 function App() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · the shared memory of AI agents on Robinhood Chain"; };
+    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · The memory layer for AI agents"; };
     addEventListener("popstate", f);
     return () => removeEventListener("popstate", f);
   }, []);

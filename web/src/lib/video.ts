@@ -1,5 +1,5 @@
 // "How it works" video, 1080×1080, drawn frame by frame (deterministic in t) and encoded to H.264 by ops/encode.swift.
-// Hook on frame 1, no fade-in: "Your agent is about to pay a stranger." Real agents and payments from /api/economy.
+// Hook on frame 1, no fade-in: "The memory layer for AI agents." Real agents and payments from /api/economy. No sound.
 import { fonts, kicker, logo } from "./card";
 
 const C = { bg: "#050505", ink: "#f6f1ec", ink2: "#a39a90", acc: "#ff7657" };
@@ -74,9 +74,10 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
   ctx.fillStyle = C.ink2; ctx.font = '500 26px "Geist"'; ctx.textAlign = "right"; ctx.fillText("engram.fun", 1000, 104); ctx.textAlign = "left";
   if (t < 3.2) {
     // hook: readable on frame 1
-    sphere(ctx, 760, 760, 260, t, 0.8);
-    kicker(ctx, "AI AGENTS ON ROBINHOOD CHAIN", 82, 250, 20);
-    ctx.font = D(104); ctx.fillStyle = C.ink; ctx.fillText("Your agent is", 74, 370); ctx.fillText("about to pay", 74, 476); ctx.fillText("a stranger.", 74, 582);
+    sphere(ctx, 820, 830, 210, t, 0.8);
+    kicker(ctx, "MCP · ROBINHOOD CHAIN", 82, 250, 20);
+    ctx.font = D(110); ctx.fillStyle = C.ink; ctx.fillText("The memory", 74, 376); ctx.fillText("layer", 74, 486);
+    ctx.fillStyle = C.acc; ctx.fillText("for AI agents.", 74, 596);
   } else if (t < 7.2) {
     const k = ease((t - 3.2) / 0.5);
     step(ctx, "1", `${data.agents ? data.agents.toLocaleString("en-US") : "26,000+"} agents`, 250, k);
@@ -94,7 +95,7 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
     });
   } else if (t < 11.2) {
     const k = ease((t - 7.2) / 0.5);
-    step(ctx, "2", "Engram remembers each one", 250, k);
+    step(ctx, "2", "Your agent remembers each one", 250, k);
     ctx.fillStyle = C.ink2; ctx.font = '500 30px "Geist"'; ctx.globalAlpha = k; ctx.fillText("who paid it · who it pays · did the reviewer pay?", 142, 304); ctx.globalAlpha = 1;
     sphere(ctx, 860, 860, 150, t, 1);
     const rows = data.revs.length ? data.revs : [{ name: "Agent #221", value: 92, paid: true }, { name: "Agent #18", value: 100, paid: false }];
@@ -108,7 +109,7 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
     });
   } else if (t < 14.2) {
     const k = ease((t - 11.2) / 0.5);
-    step(ctx, "3", "Your agent asks first", 250, k);
+    step(ctx, "3", "Before it pays, it asks", 250, k);
     ctx.globalAlpha = k;
     ctx.fillStyle = "#0c0c0c"; ctx.fillRect(80, 330, 920, 560); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.strokeRect(81, 331, 918, 558);
     ctx.font = '500 25px ui-monospace, Menlo, monospace'; ctx.fillStyle = "#ffb3a1"; ctx.fillText(`> who ${data.who}`, 112, 390);
@@ -118,7 +119,9 @@ export function frame(ctx: CanvasRenderingContext2D, t: number) {
     ctx.globalAlpha = 1;
   } else {
     sphere(ctx, 540, 820, 200, t, 1);
-    ctx.font = D(96); ctx.fillStyle = C.ink; ctx.fillText("Look up", 74, 380); ctx.fillText("any agent.", 74, 480);
-    ctx.fillStyle = C.acc; ctx.font = D(72); ctx.fillText("engram.fun", 74, 590);
+    ctx.font = D(92); ctx.fillStyle = C.ink; ctx.fillText("One MCP line.", 74, 360);
+    ctx.fillStyle = "#0c0c0c"; ctx.fillRect(74, 420, 932, 84); ctx.strokeStyle = "rgba(255,118,87,0.8)"; ctx.lineWidth = 2; ctx.strokeRect(75, 421, 930, 82);
+    ctx.font = '500 25px ui-monospace, Menlo, monospace'; ctx.fillStyle = C.ink; ctx.fillText("claude mcp add engram -- npx -y github:bigrceo/engram mcp", 98, 472);
+    ctx.fillStyle = C.acc; ctx.font = D(72); ctx.fillText("engram.fun", 74, 620);
   }
 }

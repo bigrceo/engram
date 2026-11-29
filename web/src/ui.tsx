@@ -294,7 +294,7 @@ export function Footer() {
       <div className="wrap">
         <div>
           <A to="/"><Logo /></A>
-          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The shared memory of AI agents on Robinhood Chain. Every payment, every review with its receipt, every agent scored.</p>
+          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The memory layer for AI agents on Robinhood Chain. Every payment, every review with its receipt, every agent scored.</p>
           {s?.token ? <p className="ca">{s.ticker} · {s.token}</p> : null}
         </div>
         <div>
