@@ -1,8 +1,8 @@
 /*
  * ENGRAM. "Your AI finally remembers you."
  * Built on EVEN's system: near-black, one accent that glows (here a coral thread, the string you tie around a
- * finger so you don't forget), Bricolage Grotesque to shout, Geist to read, glass nav that grows into menus,
- * aurora + grain, sections that rise in. Numbers in Geist tabular figures.
+ * finger so you don't forget), Space Grotesk to shout, Inter to read, glass nav that grows into menus,
+ * aurora + grain, sections that rise in. Numbers in Inter tabular figures.
  */
 :root {
   --acc: #ff7657;
@@ -22,8 +22,8 @@
   --line-2: rgba(255, 255, 255, 0.16);
   --good: #8fe3a8;
   --bad: #ff5c5c;
-  --display: "Bricolage Grotesque", system-ui, sans-serif;
-  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --q: cubic-bezier(.22, 1, .36, 1);
   --w: 1240px;
   --g: 24px;
@@ -40,7 +40,7 @@ a { color: inherit; text-decoration: none; }
 button, input, textarea, select { font: inherit; color: inherit; }
 ::selection { background: var(--acc); color: var(--on-acc); }
 img, svg, canvas { max-width: 100%; display: block; }
-code { font: 500 .92em ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink-2); }
+code { font: 500 .92em var(--sans); color: var(--ink-2); }
 
 .wrap { max-width: var(--w); margin: 0 auto; padding: 0 var(--g); position: relative; }
 @media (max-width: 640px) { :root { --g: 16px; } body { font-size: 16px; } }
@@ -288,7 +288,7 @@ select.field { appearance: none; }
 @media (max-width: 900px) { .proofs { grid-template-columns: 1fr; } }
 
 /* devs */
-.code { background: rgba(0,0,0,.45); color: var(--ink-2); border-radius: 16px; padding: 18px 20px; font: 400 13.5px/1.65 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; white-space: pre; margin: 14px 0 0; position: relative; box-shadow: inset 0 0 0 1px var(--line); }
+.code { background: rgba(0,0,0,.45); color: var(--ink-2); border-radius: 16px; padding: 18px 20px; font: 400 13.5px/1.65 var(--sans); overflow-x: auto; white-space: pre; margin: 14px 0 0; position: relative; box-shadow: inset 0 0 0 1px var(--line); }
 .copy { position: absolute; top: 10px; right: 10px; background: var(--panel-2); color: var(--ink); border: 0; border-radius: 999px; padding: 5px 12px; font: 600 12px var(--sans); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line-2); }
 .copy:hover { color: var(--acc); }
 .devs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -310,7 +310,7 @@ footer .big-word { grid-column: 1 / -1; margin-top: 48px; height: clamp(90px, 16
 /* pages */
 .page { padding-top: 136px; }
 .page h1.display { font-size: clamp(44px, 6.4vw, 92px); margin-bottom: 20px; }
-.keybox { font: 600 clamp(15px, 2.2vw, 21px)/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; background: rgba(0,0,0,.35); border-radius: 14px; padding: 16px 18px; word-break: break-all; user-select: all; color: var(--acc-light); box-shadow: inset 0 0 0 1px rgb(var(--acc-rgb) / .25); }
+.keybox { font: 600 clamp(15px, 2.2vw, 21px)/1.4 var(--sans); letter-spacing: .04em; background: rgba(0,0,0,.35); border-radius: 14px; padding: 16px 18px; word-break: break-all; user-select: all; color: var(--acc-light); box-shadow: inset 0 0 0 1px rgb(var(--acc-rgb) / .25); }
 .mems { list-style: none; padding: 0; margin: 0; }
 .mems li { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: center; animation: rowin .45s var(--q) both; }
 .mems li .t { font-size: 17px; outline: none; color: var(--ink); border-radius: 6px; }
@@ -419,7 +419,7 @@ svg.face { padding: 3px; }
 
 /* install line + tools + token */
 .install { display: flex; gap: 10px; align-items: stretch; max-width: 640px; }
-.install code { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 18px; height: 58px; border-radius: 999px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px var(--line-2); font: 500 14px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.install code { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 18px; height: 58px; border-radius: 999px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px var(--line-2); font: 500 14px/1 var(--sans); color: var(--ink); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .install code::-webkit-scrollbar { display: none; }
 .install .btn { height: 58px; }
 @media (max-width: 520px) { .install { flex-direction: column; } .install code { height: 52px; font-size: 12.5px; } }
@@ -459,3 +459,4 @@ svg.face { padding: 3px; }
 .hero { padding-top: 76px; }
 .hero-grid { min-height: 0; align-items: center; }
 .core { height: 560px; }
+.neg { color: var(--bad); }

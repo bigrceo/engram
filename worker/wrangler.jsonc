@@ -3,10 +3,9 @@
   "name": "engram",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/c/*", "/a/*", "/badge/*"] },
+  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/badge/*", "/mcp"] },
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
-  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
-  "vars": { "TICKER": "$ENGRAM", "OPERATOR": "0xe8F7BA3496Dbed531EF40606591dF4232895cdC1", "FROM_BLOCK": "125192608" },
+  "vars": { "TICKER": "$ENGRAM" },
   "observability": { "enabled": true }
 }

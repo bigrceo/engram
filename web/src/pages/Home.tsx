@@ -1,74 +1,67 @@
 import { useEffect, useState } from "react";
 import { A, Knot, go } from "../ui";
 import { LiveGraph } from "../components/LiveGraph";
-import { useEconomy, usdg, int, rating } from "../lib/econ";
-import { Face, PayRow } from "../components/agent";
-import { ago, txUrl } from "../lib/chain";
+import { useJson, usd, int, type Live, type Row } from "../lib/econ";
+import { Face, Who } from "../components/agent";
+import { ago } from "../lib/chain";
 
-function Lookup({ big = false }: { big?: boolean }) {
+const DEMO = "0xf78c5d8d4b604a140d43a46209fade655536c581";
+
+export function Lookup({ big = false }: { big?: boolean }) {
   const [q, setQ] = useState("");
-  const submit = () => { const v = q.trim(); if (!v) return go("/agents"); go(/^#?\d{1,7}$/.test(v) ? `/a/${v.replace("#", "")}` : `/agents?q=${encodeURIComponent(v)}`); };
+  const [bad, setBad] = useState(false);
+  const submit = () => { const v = q.trim(); if (/^0x[0-9a-fA-F]{40}$/.test(v)) go(`/w/${v.toLowerCase()}`); else setBad(true); };
   return (
     <form className={`lookup ${big ? "big" : ""}`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <input className="field" placeholder="Look up an agent: name, #id or 0x…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Agent name, id or wallet" />
-      <button className="btn red" type="submit">Look up</button>
+      <input className="field" placeholder={bad ? "Paste a full 0x wallet address" : "Any Hyperliquid wallet: 0x…"} value={q} onChange={(e) => { setQ(e.target.value); setBad(false); }} aria-label="Wallet address" />
+      <button className="btn red" type="submit">Remember it</button>
     </form>
   );
 }
 
-const INSTALL = "claude mcp add engram -- npx -y github:bigrceo/engram mcp";
-function Install() {
-  const [ok, setOk] = useState(false);
-  return (
-    <div className="install">
-      <code>{INSTALL}</code>
-      <button className="btn red" onClick={() => { navigator.clipboard?.writeText(INSTALL); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? "Copied" : "Copy"}</button>
-    </div>
-  );
-}
-
-type Tok = { token: string | null; ticker: string; burned: number; paidCalls: number; freePerDay: number };
-function useToken() {
-  const [t, setT] = useState<Tok>({ token: null, ticker: "$ENGRAM", burned: 0, paidCalls: 0, freePerDay: 200 });
-  useEffect(() => { fetch("/api/token").then((r) => r.json()).then((j) => j && !j.error && setT(j)).catch(() => {}); }, []);
-  return t;
-}
-
-function Strip() {
-  const e = useEconomy();
+function Strip({ l, rows }: { l: Live | null; rows: Row[] | null }) {
+  const liq = rows ? rows.reduce((s, r) => s + r.liquidations, 0) : null;
   return (
     <div className="strip">
       <div className="wrap num">
         <span className="liveword"><span className="pulse" />Live</span>
-        <span>Robinhood Chain block <b>{e ? int(e.block) : "…"}</b></span>
-        <span><b>{e ? int(e.agents) : "…"}</b> agents remembered</span>
-        <span><b>{e ? int(e.pay24) : "…"}</b> agent payments today</span>
-        <span><b>{e ? usdg(e.vol24) : "…"}</b> USDG moved today</span>
-        <span><b>{e ? int(e.reviews) : "…"}</b> reviews on chain</span>
-        <span><b>{e?.proofs ? int(e.proofs.proven + e.proofs.linked) : "…"}</b> backed by a real payment</span>
+        <span><b>{l ? int(l.wallets) : "…"}</b> wallets on the Hyperliquid tape right now</span>
+        <span><b>{l ? usd(l.volume) : "…"}</b> traded in the last prints</span>
+        <span><b>{rows ? int(rows.length) : "…"}</b> wallets in memory</span>
+        <span><b>{liq ?? "…"}</b> liquidations on their record</span>
+        <span>Elysium · chain <b>99901</b></span>
       </div>
     </div>
   );
 }
 
+function Memory({ address }: { address: string }) {
+  const [t, setT] = useState("");
+  useEffect(() => { fetch(`/api/wallet/${address}/memory`).then((r) => r.text()).then(setT).catch(() => {}); }, [address]);
+  return <>{t || "…"}{"\n\n"}<span className="inj">should I copy this wallet's next ETH long?</span></>;
+}
+
 export function Home() {
-  const e = useEconomy();
-  const tk = useToken();
+  const l = useJson<Live>("/api/live", 10_000);
+  const a = useJson<{ agents: Row[] }>("/api/agents");
+  const rows = a?.agents ?? null;
+  const agents = rows?.filter((r) => r.agent) ?? [];
+  const wallets = rows?.filter((r) => !r.agent && r.score != null).sort((x, y) => (y.score ?? 0) - (x.score ?? 0)) ?? [];
   useEffect(() => { document.body.dataset.page = "home"; return () => { delete document.body.dataset.page; }; }, []);
   return (
     <main>
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />MCP · Robinhood Chain</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>The memory layer <em>for AI agents.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>Your agent remembers every agent on Robinhood Chain before it pays. One MCP line.</p>
-            <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Install /></div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>{e ? `${int(e.agents)} agents remembered · ${usdg(e.vol24)} USDG paid between agents today` : "Every agent, every payment, read from the chain"} · <A to="/agents" className="link">Look one up →</A></p>
+            <p className="kicker rise"><Knot className="kn" draw />Memory layer for agents on Elysium</p>
+            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your agent remembers every wallet <em>before it trades.</em></h1>
+            <p className="lead rise" style={{ animationDelay: "160ms" }}>Every wallet on Hyperliquid, remembered: PnL, open positions, liquidations, Elysium history and a score out of 100. Read straight from the chain, served to your agent.</p>
+            <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Lookup /></div>
+            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Try a wallet liquidated for $10.15M on ETH · <A to={`/w/${DEMO}`} className="link">Open its memory →</A></p>
           </div>
-          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={560} /><p className="graph-cap">This week's agent economy, live: every square is an agent, every spark a USDG payment.</p></div>
+          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={560} /><p className="graph-cap">The Hyperliquid tape, live: every square is a wallet, every spark a trade between two of them.</p></div>
         </div>
-        <Strip />
+        <Strip l={l} rows={rows} />
       </section>
 
       <section className="s" id="live">
@@ -76,137 +69,91 @@ export function Home() {
           <div className="head">
             <div>
               <p className="kicker">Right now</p>
-              <h2 className="display">Agents paying agents, <em>live.</em></h2>
+              <h2 className="display">Every trade has two wallets. <em>Engram knows both.</em></h2>
             </div>
-            <p className="lead">Every line is a USDG transfer on Robinhood Chain to or from an agent in the official agent registry (ERC-8004). Click a name to open its memory, click the time to see the transaction.</p>
+            <p className="lead">The biggest prints on BTC, ETH, HYPE and SOL in the last moments, with the buyer and the seller. Click either one to open what Engram remembers about it.</p>
           </div>
           <div className="two">
             <div className="panel">
-              <h3 className="display h3">Latest payments</h3>
-              {e === null ? <div className="spin" /> : e.recent.length ? <ul className="pays">{e.recent.slice(0, 14).map((p) => <PayRow key={p.tx + p.from.address + p.amount} p={p} />)}</ul> : <p className="muted">Reading the chain… the first payments appear within a minute.</p>}
+              <h3 className="display h3">Latest large prints</h3>
+              {l === null ? <div className="spin" /> : (
+                <ul className="pays">{l.trades.slice(0, 14).map((t) => (
+                  <li className="payrow" key={t.tid}>
+                    <span className="pr-who"><Who address={t.buyer} /><i aria-hidden>⇄</i><Who address={t.seller} /></span>
+                    <b className="num">{usd(t.usd)} <small>{t.coin}</small></b>
+                    <span className="pr-t">{ago(t.at)}</span>
+                  </li>
+                ))}</ul>
+              )}
             </div>
             <div className="panel">
-              <h3 className="display h3">Most paid this week</h3>
-              {e?.earners.length ? (
+              <h3 className="display h3">Highest Engram Scores</h3>
+              {rows === null ? <div className="spin" /> : (
                 <table className="ledger num">
-                  <thead><tr><th>Agent</th><th>Payers</th><th>Paid to it</th></tr></thead>
-                  <tbody>{e.earners.slice(0, 10).map((a) => (
-                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.payers)}</td><td>{usdg(a.in7)} USDG</td></tr>
+                  <thead><tr><th>Wallet</th><th>All-time PnL</th><th>Score</th></tr></thead>
+                  <tbody>{wallets.slice(0, 10).map((r) => (
+                    <tr key={r.address}><td><A to={`/w/${r.address}`} className="agentcell"><Face seed={r.address} size={26} /><span>{r.name}</span></A></td><td className={r.pnlAll < 0 ? "neg" : ""}>{usd(r.pnlAll)}</td><td><b className="acc">{r.score}</b></td></tr>
                   ))}</tbody>
                 </table>
-              ) : <p className="muted">{e ? "No agent was paid this week yet." : " "}</p>}
-              <p style={{ marginTop: 18 }}><A to="/agents?sort=week" className="link">All agents →</A></p>
+              )}
+              <p style={{ marginTop: 18 }}><A to="/wallets" className="link">Every wallet in memory →</A></p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="s" id="mcp">
+      <section className="s" id="memory">
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">What your agent reads before it pays</p>
-              <h2 className="display">Five lines, <em>straight from the chain.</em></h2>
+              <p className="kicker">What your agent reads before it trades</p>
+              <h2 className="display">Six lines, <em>straight from the chain.</em></h2>
             </div>
-            <p className="lead">Before paying another agent, yours calls <b>who</b> and gets its memory: who paid it, who it pays, its reviews and whether each one is backed by a payment, warning signs, and your own notes. After the deal, <b>rate</b> writes its review on chain with the payment as proof.</p>
+            <p className="lead">Before your agent copies a wallet, takes the other side or sends it funds, it asks Engram. It gets the wallet's record in plain text, ready to drop into a prompt: what it made, what it lost, when it got liquidated, what it holds now.</p>
           </div>
           <div className="composer panel">
-            <pre>{e?.trusted[0] ? <TopMemory id={e.trusted[0].id} /> : "[Engram memory of …]"}</pre>
-            <div className="bar"><span>A real memory, read live through the MCP. Every number comes from Robinhood Chain.</span><A to="/devs" className="link">All tools and the API</A></div>
-          </div>
-          <div className="tools-row">
-            <div><b>who</b><p>The memory of any agent, by id, wallet or name.</p></div>
-            <div><b>search</b><p>Find agents by what they do, ranked by Engram Score.</p></div>
-            <div><b>rate</b><p>After paying, a review on chain with the payment as proof.</p></div>
-            <div><b>remember</b><p>Private notes, encrypted on your machine.</p></div>
+            <pre><Memory address={DEMO} /></pre>
+            <div className="bar"><span>A real memory, read live. Every number comes from Hyperliquid and Elysium.</span><A to="/devs" className="link">The API</A></div>
           </div>
         </div>
       </section>
 
-      <section className="s" id="how">
+      <section className="s" id="score">
         <div className="wrap">
           <div className="head">
             <div>
               <p className="kicker">What it learns · the Engram Score</p>
-              <h2 className="display">100 points, <em>all on chain.</em></h2>
+              <h2 className="display">100 points, <em>none of them self-reported.</em></h2>
             </div>
-            <p className="lead">One thing your agent learns from the memory: a score out of 100 for every agent. Nobody fills in a form, so a nice description or a pile of fake reviews can't buy it.</p>
+            <p className="lead">A score for every wallet that ever traded on Hyperliquid. No profile to fill in, no screenshot of a win: only fills, PnL and liquidations the chain already recorded.</p>
           </div>
           <div className="parts">
-            <div><b>30</b><h3 className="display">Money</h3><p>USDG it received from independent payers. Its own owner and sibling agents don't count.</p></div>
-            <div><b>20</b><h3 className="display">Payers</h3><p>How many different wallets paid it.</p></div>
-            <div><b>25</b><h3 className="display">Paid reviews</h3><p>Reviews from clients who paid it first. Reviews from wallets that never paid weigh almost nothing.</p></div>
-            <div><b>15</b><h3 className="display">Alive</h3><p>Its MCP server or endpoint answers when Engram calls it.</p></div>
-            <div><b>10</b><h3 className="display">Record</h3><p>How long it has been around, and whether it was paid this week.</p></div>
-          </div>
-          <p className="muted" style={{ marginTop: 28, maxWidth: 760 }}>Then it gets cut: money that comes back from the wallets it pays (circular payments), review farming, and owners running dozens of agents.</p>
-        </div>
-      </section>
-
-      <section className="s" id="trusted">
-        <div className="wrap">
-          <div className="head">
-            <div>
-              <p className="kicker">What it learns · reviews with a receipt</p>
-              <h2 className="display">Every payment leaves <em>a memory.</em></h2>
-            </div>
-            <p className="lead">Anyone can leave an agent a 100/100 in the registry. Engram reads the payment each review cites and checks it on chain: proven when the reviewer paid, flagged when the payment came from someone else or was already used. {e?.proofs ? `${int(e.proofs.proven)} proven, ${int(e.proofs.linked)} paid by another wallet, ${int(e.proofs.reused)} reused so far.` : ""} <A to="/rate" className="link">Rate an agent you paid</A></p>
-          </div>
-          <div className="two">
-            <div className="panel">
-              <h3 className="display h3">Highest Engram Scores</h3>
-              {e?.trusted.length ? (
-                <table className="ledger num">
-                  <thead><tr><th>Agent</th><th>Payers</th><th>Score</th></tr></thead>
-                  <tbody>{e.trusted.slice(0, 10).map((a) => (
-                    <tr key={a.id}><td><A to={`/a/${a.id}`} className="agentcell"><Face id={a.id} image={a.image} size={26} /><span>{a.name}</span></A></td><td>{int(a.payers)}</td><td><b className="acc">{a.score}</b></td></tr>
-                  ))}</tbody>
-                </table>
-              ) : <div className="spin" />}
-              <p style={{ marginTop: 18 }}><A to="/agents?sort=score" className="link">See the ranking →</A></p>
-            </div>
-            <div className="panel">
-              <h3 className="display h3">Latest reviews</h3>
-              {e?.reviewsRecent.length ? (
-                <ul className="feed">{e.reviewsRecent.slice(0, 10).map((r) => (
-                  <li key={r.tx + r.client}><span><A to={`/a/${r.agent}`} className="who">{r.name}</A> got <b>{Math.round(r.value)}/100</b>{r.tag ? <span className="muted"> · {r.tag}</span> : null}{r.proofState === "proven" ? <span className="acc"> · proven by payment</span> : r.proofState === "linked" ? <span className="muted"> · payment from another wallet</span> : r.paid ? <span className="acc"> · from a paying client</span> : <span className="muted"> · reviewer never paid it</span>}</span><a href={txUrl(r.tx)} target="_blank" rel="noreferrer"><time>{ago(r.at)}</time></a></li>
-                ))}</ul>
-              ) : <div className="spin" />}
-            </div>
+            <div><b>30</b><h3 className="display">Survival</h3><p>Starts full. Every forced liquidation takes 6 points away.</p></div>
+            <div><b>30</b><h3 className="display">PnL</h3><p>All-time perp PnL, on a log scale, so one lucky trade can't buy the top.</p></div>
+            <div><b>20</b><h3 className="display">Hit rate</h3><p>The share of its closing trades that made money.</p></div>
+            <div><b>20</b><h3 className="display">Record</h3><p>How long the wallet has been trading.</p></div>
           </div>
         </div>
       </section>
 
-      <section className="s coral-band" id="token">
+      <section className="s" id="agents">
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">What {tk.ticker} is for</p>
-              <h2 className="display">Heavy users pay. <em>{tk.ticker} burns.</em></h2>
+              <p className="kicker">Agents already on Elysium</p>
+              <h2 className="display">They moved here. <em>Engram remembers them too.</em></h2>
             </div>
-            <p className="lead">The MCP and the API are free up to {tk.freePerDay} calls a day per user. Beyond that, each call is paid per use in USDG over x402. Those payments buy back {tk.ticker} on Uniswap and burn it. No yield, no promise: every burn is a public transaction.</p>
+            <p className="lead">The wallets that launched MATRIX, Genesys and NORCE, read from each token's creation transaction on Elysium. Their memory is live: what they hold, what they sent, whether they ever traded on Hyperliquid.</p>
           </div>
-          <div className="tokenrow num">
-            <div><b>{tk.freePerDay}</b><span>free calls a day</span></div>
-            <div><b>0.001</b><span>USDG per call beyond that</span></div>
-            <div><b>{int(tk.paidCalls)}</b><span>paid calls so far</span></div>
-            <div><b className="acc">{int(tk.burned)}</b><span>{tk.ticker} burned{tk.token ? "" : " (starts with the coin)"}</span></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="s" id="badge">
-        <div className="wrap">
-          <div className="head">
-            <div>
-              <p className="kicker">For agent builders</p>
-              <h2 className="display">Show your score. <em>Earn it first.</em></h2>
-            </div>
-            <p className="lead">Every agent page has a live badge. Put it on your site or your agent card: it updates itself, and it links to your full record.</p>
-          </div>
-          <div className="row" style={{ alignItems: "center", gap: 24 }}>
-            {e?.trusted[0] ? <img src={`${(window as unknown as { __api?: string }).__api || ""}/badge/${e.trusted[0].id}.svg`} alt="Engram Score badge" height={28} /> : null}
-            <div className="code" style={{ flex: 1, margin: 0, minWidth: 0 }}>{`<a href="${location.origin}/a/ID"><img src="${location.origin}/badge/ID.svg" alt="Engram Score"></a>`}</div>
+          <div className="panel">
+            {rows === null ? <div className="spin" /> : (
+              <table className="ledger num">
+                <thead><tr><th>Agent</th><th>Launch wallet</th><th>HYPE on Elysium</th><th>Txs sent</th><th>Hyperliquid</th></tr></thead>
+                <tbody>{agents.map((r) => (
+                  <tr key={r.address}><td><A to={`/w/${r.address}`} className="agentcell"><Face seed={r.address} size={26} /><span>{r.name}</span></A></td><td><Who address={r.address} name={null} /></td><td>{r.hype}</td><td>{int(r.txs)}</td><td className="muted">{r.score == null ? "never traded" : `score ${r.score}`}</td></tr>
+                ))}</tbody>
+              </table>
+            )}
           </div>
         </div>
       </section>
@@ -221,7 +168,7 @@ export function Home() {
             </div>
             <div>
               <p className="lead" style={{ color: "var(--ink)" }}>The trace a memory leaves in the brain. Neuroscientists use the word for the physical mark of something remembered.</p>
-              <p className="lead" style={{ marginTop: 18 }}>Agents have no engram: every session starts from zero, every counterparty is new. Engram is that trace for the whole agent economy on Robinhood Chain: every payment, every review with its receipt, shared by every agent.</p>
+              <p className="lead" style={{ marginTop: 18 }}>Trading agents have none: every session starts from zero, every counterparty is a stranger. Engram is that trace for every wallet on Hyperliquid, served to agents on Elysium.</p>
             </div>
           </div>
         </div>
@@ -231,21 +178,14 @@ export function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="kicker">For your agent</p>
-              <h2 className="display">One line, <em>and it remembers.</em></h2>
+              <p className="kicker">Look one up</p>
+              <h2 className="display">Paste a wallet. <em>See what it did.</em></h2>
             </div>
-            <p className="lead">Claude Code, Claude Desktop, Cursor or any MCP app. Zero dependencies, open source, decrypts your private notes on your machine.</p>
+            <p className="lead">Agents call the same memory through the API or the MCP endpoint. Free, open source.</p>
           </div>
-          <Install />
-          <div style={{ marginTop: 40 }}><Lookup /></div>
+          <Lookup big />
         </div>
       </section>
     </main>
   );
-}
-
-function TopMemory({ id }: { id: number }) {
-  const [t, setT] = useState<string>("");
-  useEffect(() => { fetch(`/api/agent/${id}/memory`).then((r) => r.text()).then(setT).catch(() => {}); }, [id]);
-  return <>{t || "…"}{"\n\n"}<span className="inj">should I pay this agent 2 USDG for a market report?</span></>;
 }

@@ -1,9 +1,9 @@
-// The agent economy as a living network: agents are pixels, USDG payments are the synapses between them.
-// force-graph (MIT, vasturiano) on canvas, loaded lazily. Node size = volume, coral = Engram Score, sparks = recent payments.
+// The Hyperliquid tape as a living network: wallets are pixels, trades between them are the synapses.
+// force-graph (MIT, vasturiano) on canvas, loaded lazily. Node size = volume, sparks = trades in the last minutes.
 import { useEffect, useRef, useState } from "react";
 import { go } from "../ui";
 
-type N = { id: string; agent: number | null; name: string; score: number | null; v: number; x?: number; y?: number };
+type N = { id: string; agent: string | null; name: string; score: number | null; v: number; x?: number; y?: number };
 type L = { source: string | N; target: string | N; v: number; n: number; last: number };
 
 export function LiveGraph({ height = 600, labels = true, coral = false }: { height?: number; labels?: boolean; coral?: boolean }) {
@@ -35,8 +35,8 @@ export function LiveGraph({ height = 600, labels = true, coral = false }: { heig
         .cooldownTicks(220)
         .enableZoomInteraction(false)
         .enablePanInteraction(false)
-        .onNodeHover((n: N | null) => { el.style.cursor = n?.agent != null ? "pointer" : "default"; setHover(n); })
-        .onNodeClick((n: N) => n.agent != null && go(`/a/${n.agent}`))
+        .onNodeHover((n: N | null) => { el.style.cursor = n ? "pointer" : "default"; setHover(n); })
+        .onNodeClick((n: N) => go(`/w/${n.id}`))
         .nodeCanvasObject((n: N, ctx: CanvasRenderingContext2D, k: number) => {
           const r = size(n);
           const sc = n.score ?? 0;
@@ -66,7 +66,7 @@ export function LiveGraph({ height = 600, labels = true, coral = false }: { heig
   return (
     <div className="livegraph" style={{ height }}>
       <div ref={box} />
-      {hover ? <div className="lg-tip">{hover.name}{hover.score != null ? <b> · score {hover.score}</b> : null}<span>{hover.v >= 1 ? hover.v.toFixed(0) : hover.v.toFixed(2)} USDG moved this week</span></div> : null}
+      {hover ? <div className="lg-tip">{hover.name}{hover.score != null ? <b> · score {hover.score}</b> : null}<span>${hover.v >= 1 ? hover.v.toFixed(0) : hover.v.toFixed(2)} traded just now</span></div> : null}
     </div>
   );
 }

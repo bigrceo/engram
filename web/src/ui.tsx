@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { subscribe, snapshot } from "./lib/vault";
+import { useEffect, useRef, useState } from "react";
 
 export type Stats = {
   now: number; operator: string | null; token: string | null; ticker: string; buy: string | null;
@@ -24,7 +23,6 @@ export function useStats(_every?: number) {
   }, []);
   return s;
 }
-export const useVault = () => useSyncExternalStore(subscribe, snapshot);
 
 export function go(to: string) {
   const [path, hash] = to.split("#");
@@ -91,7 +89,7 @@ export function useReveal(dep: unknown) {
  * The memory core: a sphere of pixels (the economy's memory) that slowly turns. Neurons fire as payments and reviews
  * land; every second or so a memory travels out to one of the agents named around it. Canvas, pauses off screen.
  */
-const MEMS = ["paid 0.25 USDG", "review 92/100", "paid 1.00 USDG", "new agent", "paid 0.01 USDG", "review 40/100", "paid by 12 agents", "x402 call", "registered", "paid 3.20 USDG"];
+const MEMS = ["long ETH 25x", "liquidated $2.1M", "PnL +$84k", "score 71", "short BTC", "flat", "hit rate 62%", "fresh wallet", "HYPE 40x", "PnL -$4.2M"];
 const AGENTS = [{ name: "Agent #221", c: "#ff7657", ax: -0.92, ay: -0.62 }, { name: "Agent #1", c: "#f6f1ec", ax: 0.95, ay: -0.18 }, { name: "Agent #6577", c: "#ffb199", ax: -0.78, ay: 0.72 }, { name: "Agent #26327", c: "#cfc6bd", ax: 0.7, ay: 0.8 }];
 export function NeuralCore({ agents = true, density = 1, tags, words }: { agents?: boolean; density?: number; tags?: { name: string; c?: string }[]; words?: string[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -294,28 +292,25 @@ export function Footer() {
       <div className="wrap">
         <div>
           <A to="/"><Logo /></A>
-          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>The memory layer for AI agents on Robinhood Chain. Every payment, every review with its receipt, every agent scored.</p>
-          {s?.token ? <p className="ca">{s.ticker} · {s.token}</p> : null}
+          <p className="muted small" style={{ maxWidth: 340, marginTop: 16 }}>Your agent remembers every wallet on Hyperliquid before it trades. Memory layer for agents on Elysium.</p>
+          <p className="ca">CA: {s?.token || "coming soon"}</p>
         </div>
         <div>
           <h5>Product</h5>
-          <A to="/agents">Look up an agent</A>
-          <A to="/#live">Live payments</A>
-          <A to="/agents?sort=score">Highest scores</A>
-          <A to="/rate">Rate an agent you paid</A>
-          <A to="/agents?sort=week">Most paid this week</A>
+          <A to="/wallets">Wallets in memory</A>
+          <A to="/#live">Live tape</A>
+          <A to="/#agents">Agents on Elysium</A>
         </div>
         <div>
           <h5>Build</h5>
-          <A to="/devs">MCP for your agent</A>
-          <A to="/devs#api">API and x402</A>
-          <A to="https://github.com/bigrceo/engram">GitHub</A>
+          <A to="/devs">API</A>
+          <A to="/devs">MCP</A>
           <A to="/llms.txt">llms.txt</A>
         </div>
         <div>
           <h5>{s?.ticker ?? "$ENGRAM"}</h5>
           <A to="https://x.com/engramlayer">X</A>
-          <A to="/verify">Verify the seals</A>
+          <A to="https://github.com/bigrceo/engram">GitHub</A>
           {s?.buy ? <A to={s.buy}>Buy {s.ticker}</A> : null}
         </div>
         <div className="big-word" aria-hidden><PixelWord /></div>

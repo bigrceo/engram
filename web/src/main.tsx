@@ -1,38 +1,38 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-// On the custom domain (static hosting) the API stays on the Worker: send /api and /badge there.
-const API_ORIGIN = /workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? "" : "https://engram.qubit-web.workers.dev";
-if (API_ORIGIN) {
+// The memory is computed right here in the browser from Hyperliquid's and Elysium's public endpoints (both allow any origin),
+// so the site works even where Cloudflare's workers.dev is unreachable. The Worker serves the same answers to agents.
+import { AGENTS, WALLETS, card, live, short } from "../../worker/src/hl.js";
+{
   const f = window.fetch.bind(window);
-  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => (typeof input === "string" && /^\/(api|badge)\//.test(input) ? f(API_ORIGIN + input, init) : f(input, init))) as typeof fetch;
-  (window as unknown as { __api: string }).__api = API_ORIGIN;
+  const ok = (d: unknown, text = false) => new Response(text ? String(d) : JSON.stringify(d), { headers: { "content-type": text ? "text/plain" : "application/json" } });
+  const memo = new Map<string, { at: number; p: Promise<any> }>();
+  const once = (k: string, ttl: number, make: () => Promise<any>) => { const h = memo.get(k); if (h && Date.now() - h.at < ttl) return h.p; const p = make(); p.catch(() => memo.delete(k)); memo.set(k, { at: Date.now(), p }); return p; };
+  window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (typeof input !== "string" || !input.startsWith("/api/")) return f(input, init);
+    let m: RegExpExecArray | null;
+    if ((m = /^\/api\/wallet\/(0x[0-9a-fA-F]{40})(\/memory)?$/.exec(input))) { const c = await once("w" + m[1].toLowerCase(), 30_000, () => card(m![1])); return m[2] ? ok(c.memory, true) : ok(c); }
+    if (input === "/api/live") return ok(await once("live", 8_000, live));
+    if (input === "/api/graph") return ok((await once("live", 8_000, live)).graph);
+    if (input === "/api/agents") {
+      const list = await once("agents", 120_000, () => Promise.all([...AGENTS.map((a) => a.wallet), ...WALLETS].map((w) => once("w" + w, 30_000, () => card(w)).catch(() => null))));
+      return ok({ agents: list.filter(Boolean).map((c: any) => ({ address: c.address, name: c.agent?.name || short(c.address), agent: c.agent, score: c.score, pnlAll: c.pnlAll, volume: c.volume, accountValue: c.accountValue, liquidations: c.liquidations.length, hype: c.elysium.hype, txs: c.elysium.txs, flags: c.flags })) });
+    }
+    if (input === "/api/stats") return ok({ ticker: "$ENGRAM", token: (window as any).__CA || null });
+    return f(input, init);
+  }) as typeof fetch;
+  (window as unknown as { __api: string }).__api = "https://engram.qubit-web.workers.dev";
 }
 import { Home } from "./pages/Home";
-import { Verify } from "./pages/Verify";
 import { Devs } from "./pages/Devs";
-import { Agents } from "./pages/Agents";
-import { Agent } from "./pages/Agent";
-import { Rate } from "./pages/Rate";
+import { Wallets } from "./pages/Wallets";
+import { Wallet } from "./pages/Wallet";
 import { A, EdgePixels, Footer, Icon, Logo, XLogo, useReveal, useStats } from "./ui";
 
 type Row = [icon: string, title: string, desc: string, href: string];
-const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {
-  product: {
-    label: "Product",
-    rows: [
-      ["eye", "Look up an agent", "Its score, payments, reviews and warning signs.", "/agents"],
-      ["chart", "Live payments", "Agents paying agents, right now.", "/#live"],
-      ["seal", "Rate an agent you paid", "Your payment is your proof, on chain.", "/rate"],
-      ["bolt", "MCP for your agent", "Claude, Cursor, any MCP app. One line.", "/devs"],
-    ],
-    cards: [
-      ["seal", "Highest scores", "The Engram Score of every agent, ranked.", "/agents?sort=score"],
-      ["coin", "Most paid this week", "Where the USDG goes.", "/agents?sort=week"],
-    ],
-  },
-};
-const LINKS: [string, string][] = [["Agents", "/agents"], ["Live", "/#live"], ["Rate an agent", "/rate"], ["For your agent", "/devs"]];
+const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {};
+const LINKS: [string, string][] = [];
 
 function Header({ path }: { path: string }) {
   const s = useStats(60_000);
@@ -67,7 +67,7 @@ function Header({ path }: { path: string }) {
           <div className="nav-right">
             {s?.token ? <button className="nav-ca" title="Copy contract address" onClick={() => { navigator.clipboard?.writeText(s.token!); setOk(true); setTimeout(() => setOk(false), 1200); }}>{s.ticker} <span>{ok ? "copied" : `${s.token.slice(0, 6)}…${s.token.slice(-4)}`}</span></button> : null}
             <a className="nav-x" href="https://x.com/engramlayer" target="_blank" rel="noreferrer" aria-label="Engram on X"><XLogo /></a>
-            <A to="/agents" className="btn red sm">Look up an agent</A>
+            <a className="nav-x" href="https://github.com/bigrceo/engram" target="_blank" rel="noreferrer" aria-label="Engram on GitHub"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.08-2.7-1.08-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
             <button type="button" className={`nav-burger ${mob ? "x" : ""}`} aria-label="Menu" onClick={() => setMob((x) => !x)}><i /><i /></button>
           </div>
         </div>
@@ -95,7 +95,7 @@ function Header({ path }: { path: string }) {
         ))}
         <div className={`mlist ${mob ? "show" : ""}`}>
           <div>
-            {[...LINKS, ...MENUS.product.cards.map((r) => [r[1], r[3]] as [string, string]), ["Verify", "/verify"] as [string, string]].map(([t, h]) => <A key={t + h} to={h}>{t}<span>↗</span></A>)}
+            {[...LINKS, ["Wallets", "/wallets"] as [string, string], ["API", "/devs"] as [string, string], ["X", "https://x.com/engramlayer"] as [string, string], ["GitHub", "https://github.com/bigrceo/engram"] as [string, string]].map(([t, h]) => <A key={t + h} to={h}>{t}<span>↗</span></A>)}
           </div>
         </div>
       </div>
@@ -106,7 +106,7 @@ function Header({ path }: { path: string }) {
 function App() {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
-    const f = () => { setPath(location.pathname); if (!/^\/a\//.test(location.pathname)) document.title = "Engram · The memory layer for AI agents"; };
+    const f = () => { setPath(location.pathname); if (!/^\/w\//.test(location.pathname)) document.title = "Engram · Memory layer for agents on Elysium"; };
     addEventListener("popstate", f);
     return () => removeEventListener("popstate", f);
   }, []);
@@ -115,11 +115,9 @@ function App() {
   }, [path]);
   useReveal(path);
   let page: React.ReactNode;
-  const ag = /^\/a\/([^/]+)$/.exec(path);
-  if (ag) page = <Agent id={decodeURIComponent(ag[1])} />;
-  else if (path === "/agents") page = <Agents />;
-  else if (path === "/rate") page = <Rate />;
-  else if (path === "/verify") page = <Verify />;
+  const w = /^\/(?:w|a)\/([^/]+)$/.exec(path);
+  if (w) page = <Wallet address={decodeURIComponent(w[1]).toLowerCase()} />;
+  else if (path === "/wallets" || path === "/agents") page = <Wallets />;
   else if (path === "/devs") page = <Devs />;
   else page = <Home />;
   return (<><EdgePixels /><Header path={path} />{page}<Footer /></>);
