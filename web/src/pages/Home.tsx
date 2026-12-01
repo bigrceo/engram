@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { A, Knot, go } from "../ui";
-import { LiveGraph } from "../components/LiveGraph";
-import { useJson, usd, int, type Live, type Row } from "../lib/econ";
+import { useJson, usd, int, type Card, type Live, type Row } from "../lib/econ";
 import { Face, Who } from "../components/agent";
 import { ago } from "../lib/chain";
 
@@ -59,7 +58,7 @@ export function Home() {
             <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Lookup /></div>
             <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Try a wallet liquidated for $10.15M on ETH · <A to={`/w/${DEMO}`} className="link">Open its memory →</A></p>
           </div>
-          <div className="core rise" style={{ animationDelay: "200ms" }}><LiveGraph height={560} /><p className="graph-cap">The Hyperliquid tape, live: every square is a wallet, every spark a trade between two of them.</p></div>
+          <div className="rise" style={{ animationDelay: "200ms" }}><HeroCard /></div>
         </div>
         <Strip l={l} rows={rows} />
       </section>
@@ -75,7 +74,7 @@ export function Home() {
           </div>
           <div className="two">
             <div className="panel">
-              <h3 className="display h3">Latest large prints</h3>
+              <p className="plabel">01 / Live tape</p><h3 className="display h3">Latest large prints</h3>
               {l === null ? <div className="spin" /> : (
                 <ul className="pays">{l.trades.slice(0, 14).map((t) => (
                   <li className="payrow" key={t.tid}>
@@ -87,7 +86,7 @@ export function Home() {
               )}
             </div>
             <div className="panel">
-              <h3 className="display h3">Highest Engram Scores</h3>
+              <p className="plabel">02 / Ranking</p><h3 className="display h3">Highest Engram Scores</h3>
               {rows === null ? <div className="spin" /> : (
                 <table className="ledger num">
                   <thead><tr><th>Wallet</th><th>All-time PnL</th><th>Score</th></tr></thead>
@@ -187,5 +186,27 @@ export function Home() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Hero: one real wallet's memory, the way an agent receives it. Lines appear one after another. */
+function HeroCard() {
+  const c = useJson<Card>(`/api/wallet/${DEMO}`);
+  const lines = c ? c.memory.split("\n").slice(1) : [];
+  const [n, setN] = useState(0);
+  useEffect(() => { if (!lines.length) return; setN(0); const t = setInterval(() => setN((k) => (k >= lines.length ? k : k + 1)), 420); return () => clearInterval(t); }, [lines.length]);
+  return (
+    <div className="hcard">
+      <i className="rt tl" /><i className="rt tr" /><i className="rt bl" /><i className="rt br" />
+      <div className="hc-top"><span className="plabel">00 / Memory · read live</span><span className="hc-dot"><span className="pulse" />Hyperliquid + Elysium</span></div>
+      <div className="hc-id"><Face seed={DEMO} size={44} /><div><b>0xf78c…c581</b><small>queried by an agent before copying its ETH long</small></div></div>
+      <div className="hc-stats num">
+        <div><span>Score</span><b className="acc">{c?.score ?? <i className="skel" />}</b></div>
+        <div><span>All-time PnL</span><b className="neg">{c ? usd(c.pnlAll) : <i className="skel" />}</b></div>
+        <div><span>Liquidated</span><b>{c ? usd(c.liquidations.reduce((s, l) => s + l.usd, 0)) : <i className="skel" />}</b></div>
+      </div>
+      <ul className="hc-lines">{lines.length ? lines.map((l, i) => <li key={i} className={i < n ? "on" : ""}>{l}</li>) : [0, 1, 2, 3].map((i) => <li key={i} className="on"><i className="skel" style={{ width: `${90 - i * 12}%` }} /></li>)}</ul>
+      <div className="hc-foot"><span>GET /api/wallet/0xf78c…/memory</span><A to={`/w/${DEMO}`} className="link">Open the full card →</A></div>
+    </div>
   );
 }

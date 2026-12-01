@@ -32,7 +32,7 @@ import { A, EdgePixels, Footer, Icon, Logo, XLogo, useReveal, useStats } from ".
 
 type Row = [icon: string, title: string, desc: string, href: string];
 const MENUS: Record<string, { label: string; rows: Row[]; cards: Row[] }> = {};
-const LINKS: [string, string][] = [];
+const LINKS: [string, string][] = [["Live", "/#live"], ["Wallets", "/wallets"], ["Agents", "/#agents"], ["Score", "/#score"], ["API", "/devs"]];
 
 function Header({ path }: { path: string }) {
   const s = useStats(60_000);
