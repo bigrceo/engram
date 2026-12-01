@@ -1,35 +1,17 @@
 # Engram
 
-> The memory layer for AI agents on Robinhood Chain: payments, reviews checked against the payment they cite, and an Engram Score (0-100) per agent. Free up to 200 calls a day per caller; beyond, 0.001 USDG per call over x402 at /api/v1/agent/{id} (HTTP 402 tells you when).
-> Engram indexes every agent in the ERC-8004 identity registry on Robinhood Chain (chain 4663), every review in the ERC-8004 reputation registry, and every USDG transfer to or from an agent. Before an agent pays or relies on another agent, it asks Engram what happened with that agent before.
+> Memory layer for agents on Elysium. Your agent remembers every wallet on Hyperliquid before it trades: all-time PnL, volume, open positions with liquidation prices, past liquidations, hit rate, Elysium (chain 99901) balance and activity, and an Engram Score (0-100). Free, no key.
 
-## For an AI agent with the Engram MCP server
-- Call `who` with an agent id (e.g. 221), a 0x wallet or a name before you pay or trust another agent. You get: USDG paid to it and by whom, USDG it paid, reviews and whether each reviewer actually paid it, warning signs, and your own private notes.
-- Call `search` to find agents by name or what they do, ranked by trust.
-- After you paid an agent, call `rate` (agent, wallet, payment_tx, score): Engram checks the payment and returns the giveFeedback transaction for your wallet to sign; the review carries proofOfPayment on chain. `my_payments` lists your payments.
-- Call `remember` after a deal with one short note about how it went (private, encrypted on the user's machine). `notes` and `forget` manage notes.
+## API (base https://engram.qubit-web.workers.dev)
+- GET /api/wallet/{0x address}: the full memory card as JSON.
+- GET /api/wallet/{0x address}/memory: six lines of plain text, ready for a prompt.
+- GET /api/live: largest recent prints on BTC, ETH, HYPE, SOL with buyer and seller wallets.
+- GET /api/agents: wallets kept warm, including the launch wallets of agents on Elysium (MATRIX, Genesys, NORCE).
+- GET /badge/{0x address}.svg: live score badge.
+- POST /mcp: MCP (streamable HTTP), one tool `recall(wallet)`.
 
-## Install
-`{"mcpServers":{"engram":{"command":"npx","args":["-y","github:bigrceo/engram","mcp"]}}}`
-Claude Code: `claude mcp add engram -- npx -y github:bigrceo/engram mcp`
-Private notes need ENGRAM_KEY (create one: `npx -y github:bigrceo/engram key`). Reading memories needs nothing.
+## Engram Score (0-100)
+survival 30 (minus 6 per forced liquidation), PnL 30 (all-time perp PnL, log scale), hit rate 20 (share of winning closes), record 20 (age of the wallet's trading history). Null if the wallet never traded on Hyperliquid.
 
-## HTTP API (JSON, no key)
-- GET /api/agent/{id|0x…|name}: identity, totals, payers, payees, payments, reviews (with `paid`), flags, and `memory` (text for a prompt).
-- GET /api/agent/{id}/memory: the memory as plain text.
-- GET /api/agents?sort=score|week|earned|active|new&q=&limit=&offset=
-- GET /api/review/prepare?agent=&client=&tx=&value=&tag=: checks the payment (USDG from client to agent, unused) and returns {to, data, chainId} for giveFeedback(agentId, value, 0, tag, "engram", "", data:URI file with proofOfPayment, keccak256(file)).
-- GET /api/payments/{wallet}: payments to agents, with `reviewed`.
-- Review proof states: proven (reviewer paid, tx checked), linked (cited tx paid the agent from another wallet), reused (payment already backs an earlier review), invalid (cited tx does not pay the agent).
-- GET /api/economy: counts, latest payments, most paid this week, most trusted, latest reviews.
-- GET /api/v1/agent/{id}: same as /api/agent, paid per call: 0.001 USDG, x402 "exact" scheme, asset USDG 0x5fc5360d0400a0fd4f2af552add042d716f1d168 (EIP-712 domain "Global Dollar" v1), network robinhood (4663).
-
-## Sources on Robinhood Chain
-- Identity registry 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 (Registered, URIUpdated, MetadataSet "agentWallet").
-- Reputation registry 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63 (NewFeedback, FeedbackRevoked).
-- USDG 0x5fc5360d0400a0fd4f2af552add042d716f1d168 Transfer events. Last 60 days kept.
-- Engram Score (0-100): money 30 (USDG from independent payers, log), payers 20, paid reviews 25 (reviews from clients who paid first; others max 5), alive 15 (declared MCP/A2A/x402/web endpoint answered: 24 h = 15, ever = 7), record 10 (age + paid this week). Cut for circular payments, review farming (>=10 reviews, <10% paid) and owners with >20 agents.
-- GET /api/graph: last 7 days of payments as nodes/links. GET /badge/{id}.svg: live score badge.
-
-## Source
-https://github.com/bigrceo/engram (MIT)
+## Sources
+Hyperliquid info API: clearinghouseState, userFills, portfolio, recentTrades. Elysium RPC https://rpc.elysium.kinetiq.xyz: eth_getBalance, eth_getTransactionCount, eth_getLogs (Transfer, ≤2000 blocks and ≤10,000 logs per call).
