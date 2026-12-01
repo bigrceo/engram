@@ -6,6 +6,6 @@
   "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/badge/*", "/mcp"] },
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
-  "vars": { "TICKER": "$ENGRAM" },
+  "vars": { "TICKER": "$ENGRAM", "TOKEN": "0x543406adb81be4c6d0f1314b82a669421068e14e" },
   "observability": { "enabled": true }
 }
