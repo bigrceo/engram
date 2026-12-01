@@ -77,13 +77,8 @@ export const XLogo = ({ size = 13 }: { size?: number }) => (
 );
 
 /** Sections rise in as they scroll into view. */
-export function useReveal(dep: unknown) {
-  useEffect(() => {
-    const io = new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && (x.target.classList.add("in"), io.unobserve(x.target))), { rootMargin: "0px 0px -8% 0px" });
-    const t = setTimeout(() => document.querySelectorAll("main section.s, main .reveal-me").forEach((s) => { s.classList.add("reveal"); io.observe(s); }), 50);
-    return () => { io.disconnect(); clearTimeout(t); };
-  }, [dep]);
-}
+// Sections are on screen as soon as you get there: no scroll-in effects (they read as loading).
+export function useReveal(_dep: unknown) {}
 
 /**
  * The memory core: a sphere of pixels (the economy's memory) that slowly turns. Neurons fire as payments and reviews

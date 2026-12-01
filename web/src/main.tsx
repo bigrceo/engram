@@ -4,17 +4,20 @@ import "./styles.css";
 // The memory is computed right here in the browser from Hyperliquid's and Elysium's public endpoints (both allow any origin),
 // so the site works even where Cloudflare's workers.dev is unreachable. The Worker serves the same answers to agents.
 import { AGENTS, WALLETS, card, live, short } from "../../worker/src/hl.js";
+import { snap } from "./lib/econ";
 {
   const f = window.fetch.bind(window);
   const ok = (d: unknown, text = false) => new Response(text ? String(d) : JSON.stringify(d), { headers: { "content-type": text ? "text/plain" : "application/json" } });
+  let lastTape: any = snap("/api/live");
   const memo = new Map<string, { at: number; p: Promise<any> }>();
   const once = (k: string, ttl: number, make: () => Promise<any>) => { const h = memo.get(k); if (h && Date.now() - h.at < ttl) return h.p; const p = make(); p.catch(() => memo.delete(k)); memo.set(k, { at: Date.now(), p }); return p; };
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (typeof input !== "string" || !input.startsWith("/api/")) return f(input, init);
     let m: RegExpExecArray | null;
     if ((m = /^\/api\/wallet\/(0x[0-9a-fA-F]{40})(\/memory)?$/.exec(input))) { const c = await once("w" + m[1].toLowerCase(), 30_000, () => card(m![1])); return m[2] ? ok(c.memory, true) : ok(c); }
-    if (input === "/api/live") return ok(await once("live", 8_000, live));
-    if (input === "/api/graph") return ok((await once("live", 8_000, live)).graph);
+    const tape = () => once("live", 8_000, async () => { const l = await live(); if (l.trades.length) { lastTape = l; return l; } return lastTape; });
+    if (input === "/api/live") return ok(await tape());
+    if (input === "/api/graph") return ok((await tape()).graph);
     if (input === "/api/agents") {
       const list = await once("agents", 120_000, () => Promise.all([...AGENTS.map((a) => a.wallet), ...WALLETS].map((w) => once("w" + w, 30_000, () => card(w)).catch(() => null))));
       return ok({ agents: list.filter(Boolean).map((c: any) => ({ address: c.address, name: c.agent?.name || short(c.address), agent: c.agent, score: c.score, pnlAll: c.pnlAll, volume: c.volume, accountValue: c.accountValue, liquidations: c.liquidations.length, hype: c.elysium.hype, txs: c.elysium.txs, flags: c.flags })) });

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { A, Knot, go } from "../ui";
-import { useJson, usd, int, type Card, type Live, type Row } from "../lib/econ";
+import { useJson, usd, int, type Live, type Row } from "../lib/econ";
 import { Face, Who } from "../components/agent";
+import { MemoryField } from "../components/MemoryField";
 import { ago } from "../lib/chain";
 
 const DEMO = "0xf78c5d8d4b604a140d43a46209fade655536c581";
@@ -53,12 +54,12 @@ export function Home() {
         <div className="wrap hero-grid">
           <div className="hero-copy">
             <p className="kicker rise"><Knot className="kn" draw />Memory layer for agents on Elysium</p>
-            <h1 className="display rise" style={{ animationDelay: "80ms" }}>Your agent remembers every wallet <em>before it trades.</em></h1>
-            <p className="lead rise" style={{ animationDelay: "160ms" }}>Every wallet on Hyperliquid, remembered: PnL, open positions, liquidations, Elysium history and a score out of 100. Read straight from the chain, served to your agent.</p>
-            <div className="rise" style={{ animationDelay: "240ms", marginTop: 32 }}><Lookup /></div>
-            <p className="cta-note rise" style={{ animationDelay: "280ms" }}>Try a wallet liquidated for $10.15M on ETH · <A to={`/w/${DEMO}`} className="link">Open its memory →</A></p>
+            <h1 className="display">Your agent remembers every wallet <em>before it trades.</em></h1>
+            <p className="lead">Every wallet on Hyperliquid, remembered: PnL, open positions, liquidations, Elysium history and a score out of 100. Read straight from the chain, served to your agent.</p>
+            <div style={{ marginTop: 32 }}><Lookup /></div>
+            <p className="cta-note">Try a wallet liquidated for $10.15M on ETH · <A to={`/w/${DEMO}`} className="link">Open its memory →</A></p>
           </div>
-          <div className="rise" style={{ animationDelay: "200ms" }}><HeroCard /></div>
+          <div className="core"><MemoryField height={560} /><p className="graph-cap">Real Hyperliquid wallets. Your agent reads them one by one. Hover a square to read it, click to open it.</p></div>
         </div>
         <Strip l={l} rows={rows} />
       </section>
@@ -189,24 +190,3 @@ export function Home() {
   );
 }
 
-/** Hero: one real wallet's memory, the way an agent receives it. Lines appear one after another. */
-function HeroCard() {
-  const c = useJson<Card>(`/api/wallet/${DEMO}`);
-  const lines = c ? c.memory.split("\n").slice(1) : [];
-  const [n, setN] = useState(0);
-  useEffect(() => { if (!lines.length) return; setN(0); const t = setInterval(() => setN((k) => (k >= lines.length ? k : k + 1)), 420); return () => clearInterval(t); }, [lines.length]);
-  return (
-    <div className="hcard">
-      <i className="rt tl" /><i className="rt tr" /><i className="rt bl" /><i className="rt br" />
-      <div className="hc-top"><span className="plabel">00 / Memory · read live</span><span className="hc-dot"><span className="pulse" />Hyperliquid + Elysium</span></div>
-      <div className="hc-id"><Face seed={DEMO} size={44} /><div><b>0xf78c…c581</b><small>queried by an agent before copying its ETH long</small></div></div>
-      <div className="hc-stats num">
-        <div><span>Score</span><b className="acc">{c?.score ?? <i className="skel" />}</b></div>
-        <div><span>All-time PnL</span><b className="neg">{c ? usd(c.pnlAll) : <i className="skel" />}</b></div>
-        <div><span>Liquidated</span><b>{c ? usd(c.liquidations.reduce((s, l) => s + l.usd, 0)) : <i className="skel" />}</b></div>
-      </div>
-      <ul className="hc-lines">{lines.length ? lines.map((l, i) => <li key={i} className={i < n ? "on" : ""}>{l}</li>) : [0, 1, 2, 3].map((i) => <li key={i} className="on"><i className="skel" style={{ width: `${90 - i * 12}%` }} /></li>)}</ul>
-      <div className="hc-foot"><span>GET /api/wallet/0xf78c…/memory</span><A to={`/w/${DEMO}`} className="link">Open the full card →</A></div>
-    </div>
-  );
-}

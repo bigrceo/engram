@@ -1,5 +1,8 @@
 // What the site reads from the Engram API: wallet memory cards and the live Hyperliquid tape.
 import { useEffect, useState } from "react";
+import SNAP from "../snapshot.json";
+/** Answers baked in at build time: every page renders with real data on the first frame, then refreshes live. */
+export const snap = <T,>(url: string | null): T | null => (url ? ((SNAP as Record<string, unknown>)[url] as T) ?? null : null);
 
 export type Position = { coin: string; side: "LONG" | "SHORT"; usd: number; entry: number; liq: number | null; lev: number | null; upnl: number };
 export type Liq = { coin: string; at: number; usd: number; pnl: number; side: string; hash: string };
@@ -11,12 +14,13 @@ export type Card = {
 };
 export type Row = { address: string; name: string; agent: Card["agent"]; score: number | null; pnlAll: number; volume: number; accountValue: number; liquidations: number; hype: number; txs: number; flags: string[] };
 export type Trade = { coin: string; side: string; usd: number; px: number; at: number; buyer: string; seller: string; tid: number };
-export type Live = { now: number; trades: Trade[]; wallets: number; volume: number };
+export type Live = { now: number; trades: Trade[]; wallets: number; volume: number; graph?: { nodes: { id: string; v: number }[] } };
 
 export function useJson<T>(url: string | null, every = 0) {
-  const [d, set] = useState<T | null>(null);
+  const [d, set] = useState<T | null>(() => snap<T>(url));
   useEffect(() => {
     if (!url) return;
+    const s0 = snap<T>(url); if (s0) set(s0);
     let on = true;
     const f = () => !document.hidden && fetch(url).then((r) => r.json()).then((j) => on && !j.error && set(j)).catch(() => {});
     f();
