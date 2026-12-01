@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { A, Knot, go } from "../ui";
+import { A, go } from "../ui";
 import { useJson, usd, int, type Live, type Row } from "../lib/econ";
 import { Face, Who } from "../components/agent";
 import { MemoryField } from "../components/MemoryField";
@@ -53,13 +53,12 @@ export function Home() {
       <section className="hero">
         <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="kicker rise"><Knot className="kn" draw />Memory layer for agents on Elysium</p>
             <h1 className="display">Your agent remembers every wallet <em>before it trades.</em></h1>
             <p className="lead">Every wallet on Hyperliquid, remembered: PnL, open positions, liquidations, Elysium history and a score out of 100. Read straight from the chain, served to your agent.</p>
             <div style={{ marginTop: 32 }}><Lookup /></div>
             <p className="cta-note">Try a wallet liquidated for $10.15M on ETH · <A to={`/w/${DEMO}`} className="link">Open its memory →</A></p>
           </div>
-          <div className="core"><MemoryField height={560} /><p className="graph-cap">Real Hyperliquid wallets. Your agent reads them one by one. Hover a square to read it, click to open it.</p></div>
+          <div className="core"><MemoryField height={560} /><p className="graph-cap">Real Hyperliquid wallets. Hover one to read it, click to open it.</p></div>
         </div>
         <Strip l={l} rows={rows} />
       </section>

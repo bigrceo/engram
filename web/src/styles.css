@@ -360,7 +360,7 @@ footer .big-word { grid-column: 1 / -1; margin-top: 48px; height: clamp(90px, 16
 .lookup .field { flex: 1; min-width: 0; }
 .lookup.big .field { height: 58px; font-size: 17px; border-radius: 999px; padding: 0 24px; }
 .lookup.big .btn { height: 58px; padding: 0 30px; }
-@media (max-width: 520px) { .lookup { flex-direction: column; } .lookup .btn { width: 100%; } }
+@media (max-width: 520px) { .lookup { flex-direction: column; } .lookup .btn { width: 100%; } .lookup .field { flex: none; height: 54px; } }
 .pays { list-style: none; margin: 0; padding: 0; }
 .payrow { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; animation: rowin .45s var(--q) both; }
 .payrow .pr-who { display: flex; gap: 8px; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }

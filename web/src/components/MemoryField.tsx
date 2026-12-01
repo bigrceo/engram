@@ -92,6 +92,7 @@ export function MemoryField({ height = 560 }: { height?: number }) {
           const bw = 210, bh = 22 + lines.length * 21;
           let bx = target.x + 22, by = target.y - bh / 2;
           if (bx + bw > W - 6) bx = target.x - 22 - bw;
+          if (bx < 130) { bx = Math.max(130, Math.min(W - bw - 6, target.x - bw / 2)); by = target.y > H / 2 ? target.y - bh - 22 : target.y + 22; }
           by = Math.max(6, Math.min(H - bh - 6, by));
           ctx.globalAlpha = q;
           ctx.fillStyle = "rgba(10,10,10,0.94)"; ctx.fillRect(bx, by, bw, bh);
